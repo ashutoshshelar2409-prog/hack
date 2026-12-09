@@ -41,7 +41,7 @@ export default function SafetyAndSheltersPage() {
 
   const [facilityFilter, setFacilityFilter] = useState("");
   const [disasterFilter, setDisasterFilter] = useState("");
-  const [viewMode, setViewMode] = useState<"list" | "map">("list");
+  const [viewMode, setViewMode] = useState<"cards" | "table" | "map">("cards");
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [smartRecs, setSmartRecs] = useState<ShelterRecommendationsResponse | null>(null);
   const [gpsNote, setGpsNote] = useState("");
@@ -193,9 +193,16 @@ export default function SafetyAndSheltersPage() {
           <button
             type="button"
             className="btn btn-secondary"
-            onClick={() => setViewMode((m) => (m === "list" ? "map" : "list"))}
+            onClick={() => setViewMode((m) => (m === "cards" ? "table" : "cards"))}
           >
-            {viewMode === "list" ? "Show Shelter Map" : "Show Shelter List"}
+            {viewMode === "table" ? "Card View" : "Table View"}
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => setViewMode((m) => (m === "map" ? "cards" : "map"))}
+          >
+            {viewMode === "map" ? "Hide Shelter Map" : "Show Shelter Map"}
           </button>
           {gpsNote && <span className="form-hint">{gpsNote}</span>}
         </div>
@@ -203,7 +210,7 @@ export default function SafetyAndSheltersPage() {
         {viewMode === "map" && (
           <div style={{ marginTop: "1rem" }}>
             <LeafletMap
-              center={[coords?.lat ?? 28.6139, coords?.lng ?? 77.209]}
+              center={[coords?.lat ?? 18.5204, coords?.lng ?? 73.8567]}
               markers={shelters
                 .filter((s) => s.latitude !== null && s.longitude !== null)
                 .map((s) => ({
@@ -242,6 +249,37 @@ export default function SafetyAndSheltersPage() {
         ) : shelters.length === 0 ? (
           <div className="card" style={{ marginTop: "1rem" }}>
             <p>No active shelters match the selected filter.</p>
+          </div>
+        ) : viewMode === "table" ? (
+          <div className="data-table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Status</th>
+                  <th>Address</th>
+                  <th>Capacity (Stated)</th>
+                  <th>Facilities</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shelters.map((s) => (
+                  <tr key={s.id}>
+                    <td>
+                      <strong>{s.name}</strong> {s.is_demo && <span className="badge">Sample</span>}
+                    </td>
+                    <td>{s.status}</td>
+                    <td>{s.address}</td>
+                    <td>{s.capacity !== null ? `${s.capacity} (stated)` : "Not available"}</td>
+                    <td>{s.facilities || "Not specified"}</td>
+                    <td>
+                      <Link href={`/safety/shelters/${s.id}`}>Details →</Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         ) : (
           <div className="card-grid">

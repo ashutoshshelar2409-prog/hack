@@ -24,7 +24,9 @@ export function AuthNavControls() {
           </button>
         </SignInButton>
         <SignUpButton mode="modal">
-          <button type="button" className="btn btn-secondary">Sign Up</button>
+          <button type="button" className="btn btn-secondary">
+            Sign Up
+          </button>
         </SignUpButton>
       </Show>
       <Show when="signed-in">

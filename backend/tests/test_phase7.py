@@ -109,7 +109,7 @@ def test_ai_classification_severity_floor_and_human_decision(phase7_client: Test
 
 
 def test_ai_feature_flags_disable_suggestions_cleanly(phase7_client: TestClient) -> None:
-    admin_headers = {"Authorization": "Bearer admin-token"}
+    admin_headers = {"Authorization": "Bearer admin-token", "X-Admin-Key": "test-admin-key"}
     resp_headers = {"Authorization": "Bearer responder-token"}
 
     # Turn off classification and severity flags
@@ -147,7 +147,7 @@ def test_ai_feature_flags_disable_suggestions_cleanly(phase7_client: TestClient)
 
 
 def test_duplicate_detection_hotspots_and_recommendations(phase7_client: TestClient) -> None:
-    admin_headers = {"Authorization": "Bearer admin-token"}
+    admin_headers = {"Authorization": "Bearer admin-token", "X-Admin-Key": "test-admin-key"}
     resp_headers = {"Authorization": "Bearer responder-token"}
 
     # Create two near-identical flood reports in the same cell

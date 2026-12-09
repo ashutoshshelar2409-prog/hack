@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ResponderAuthGate } from "@/components/ResponderAuthGate";
+import { SignInButton, useAuth } from "@clerk/nextjs";
 import {
   AnalyticsSummary,
   ApiErrorEnvelope,
@@ -9,7 +9,8 @@ import {
   getAdminAnalyticsSummary,
 } from "@/lib/api";
 
-function AdminAnalyticsView({ token }: { token: string }) {
+function AdminAnalyticsView({ adminKey }: { adminKey: string }) {
+  const { getToken } = useAuth();
   const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
   const [includeDemo, setIncludeDemo] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -19,14 +20,17 @@ function AdminAnalyticsView({ token }: { token: string }) {
     setLoading(true);
     setError(null);
     try {
-      setSummary(await getAdminAnalyticsSummary(token, includeDemo));
+      const token = await getToken();
+      if (!token) throw new Error("Sign in again to continue.");
+      setSummary(await getAdminAnalyticsSummary(token, adminKey, includeDemo));
     } catch (err) {
       const apiErr = err as ApiErrorEnvelope;
+      setSummary(null);
       setError(apiErr?.message || "Admin access required.");
     } finally {
       setLoading(false);
     }
-  }, [token, includeDemo]);
+  }, [getToken, adminKey, includeDemo]);
 
   useEffect(() => {
     load();
@@ -34,9 +38,11 @@ function AdminAnalyticsView({ token }: { token: string }) {
 
   async function handleDownloadCsv() {
     try {
+      const token = await getToken();
+      if (!token) throw new Error("Sign in again to continue.");
       const resp = await fetch(
         `${APP_CONFIG.apiBaseUrl}/api/v1/admin/exports/incidents.csv?include_demo=${includeDemo}`,
-        { headers: { Authorization: `Bearer ${token}` } }
+        { headers: { Authorization: `Bearer ${token}`, "X-Admin-Key": adminKey } }
       );
       if (!resp.ok) throw new Error("Export failed");
       const blob = await resp.blob();
@@ -140,6 +146,71 @@ function AdminAnalyticsView({ token }: { token: string }) {
   );
 }
 
+function AdminKeyForm() {
+  const { getToken } = useAuth();
+  const [adminKey, setAdminKey] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function unlock(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const key = String(new FormData(form).get("adminKey") ?? "");
+    setBusy(true);
+    setError("");
+    try {
+      const token = await getToken();
+      if (!token) throw new Error("Sign in again to continue.");
+      const response = await fetch(`${APP_CONFIG.apiBaseUrl}/api/v1/admin/unlock`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "X-Admin-Key": key },
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        const body = await response.json();
+        throw new Error(body.message || "Admin login failed.");
+      }
+      form.reset();
+      setAdminKey(key);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not unlock the dashboard.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (adminKey) return (
+    <>
+      <button className="btn btn-secondary" onClick={() => setAdminKey("")}>Lock dashboard</button>
+      <AdminAnalyticsView adminKey={adminKey} />
+    </>
+  );
+  return (
+    <section className="card">
+      <h1>Admin login</h1>
+      <form onSubmit={unlock}>
+        <label className="form-label" htmlFor="admin-key">Admin secret key</label>
+        <input id="admin-key" name="adminKey" type="password" required autoComplete="off" />
+        <button className="btn btn-primary" disabled={busy}>{busy ? "Checking…" : "Unlock dashboard"}</button>
+      </form>
+      {error && <p role="alert" className="alert alert-error">{error}</p>}
+    </section>
+  );
+}
+
+function AdminLogin() {
+  const { isLoaded, isSignedIn, sessionId } = useAuth();
+  if (!isLoaded) return <p role="status">Checking your session…</p>;
+  if (isSignedIn) return <AdminKeyForm key={sessionId} />;
+  return (
+    <section className="card">
+      <h1>Admin login</h1>
+      <p>Sign in with your admin account, then enter your admin secret key.</p>
+      <SignInButton mode="modal"><button className="btn btn-primary">Sign in as admin</button></SignInButton>
+    </section>
+  );
+}
+
 export default function AdminPage() {
-  return <ResponderAuthGate>{(token) => <AdminAnalyticsView token={token} />}</ResponderAuthGate>;
+  return APP_CONFIG.clerkConfigured ? <AdminLogin /> : <p role="alert">Admin sign-in is unavailable.</p>;
 }

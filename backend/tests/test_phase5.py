@@ -69,7 +69,7 @@ def phase5_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient
 def test_public_safety_read_and_admin_write_rbac(phase5_client: TestClient) -> None:
     cit_headers = {"Authorization": "Bearer citizen-token"}
     resp_headers = {"Authorization": "Bearer responder-token"}
-    admin_headers = {"Authorization": "Bearer admin-token"}
+    admin_headers = {"Authorization": "Bearer admin-token", "X-Admin-Key": "test-admin-key"}
 
     # Non-admins cannot create shelters, guidance, or contacts
     assert (

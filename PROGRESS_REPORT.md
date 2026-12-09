@@ -13,6 +13,29 @@
 
 ## Change Log
 
+### [2026-12-09] Pune Demo Dataset & Map Centering
+- **Backend (`backend/app/seed.py`):**
+  - Expanded `seed.py` with a clearly labelled (`is_demo=True`) Pune demo scenario: 7 emergency resources (3 Ambulances, 2 Fire Trucks, 2 Rescue Teams), 4 Pune shelters (Shivajinagar, Kothrud, Swargate, Hadapsar), 3 disaster safety guidance entries (`FLOOD`, `FIRE`, `ACCIDENT`), 2 emergency contacts, and 9 clustered sample incidents across Swargate, Shivajinagar/FC Road, and Kothrud with active demo assignments and AI advisory suggestions.
+  - Seeded into Neon PostgreSQL (`python -m app.seed`).
+- **Frontend (`frontend/`):**
+  - Centered default Leaflet maps on Pune (`18.5204, 73.8567`) in `report/page.tsx`, `safety/page.tsx`, and `responder/page.tsx`.
+  - Added `includeDemoHotspots` toggle on `/responder` Hotspots & Heatmap (`Leaflet.heat`) so demo clusters can be inspected directly.
+
+### [2026-12-09] UI Specification Implementation (`UI.md`)
+- **Design System & Components (`frontend/`):**
+  - Added `frontend/src/components/ui/Badges.tsx` — distinct `PriorityBadge` (`CRITICAL`/`HIGH`/`MEDIUM`/`LOW` with unique shapes), `StatusChip`, `AvailabilityChip` (including hatched `MAINTENANCE`), `ThreatLevelBadge`, and `StatusStepper`.
+  - Updated `frontend/src/app/globals.css` — operational light theme, scannable `.data-table`, `.summary-strip`, `.type-card-grid`, `prefers-reduced-motion` support, and dark `.command-centre-shell` theme.
+  - Added `frontend/src/lib/threat.ts` — `computeThreatAssessment()` implementing `UI.md` §8.3 predefined threat-level rules (`NORMAL`, `ELEVATED`, `CRITICAL`) and per-type resource posture.
+- **Screen Upgrades (preserving all existing API functionality):**
+  - `frontend/src/app/page.tsx` — Hero CTAs (*Report an Emergency*, *Find a Shelter*, *Safety Instructions*, *Track a Report*) + live public announcement banner.
+  - `frontend/src/app/report/page.tsx` — Segmented incident type cards, remaining-character counter, and **Review & Submit** confirmation step.
+  - `frontend/src/app/track/[reference]/page.tsx` — Visual `StatusStepper` and `StatusChip`.
+  - `frontend/src/app/safety/page.tsx` — Cards / Table / Map view toggles for shelters.
+  - `frontend/src/app/responder/page.tsx` — Priority-sorted operational table, summary strip, Clear All filters, and `ThreatLevelBadge` link.
+  - `frontend/src/app/responder/incidents/[id]/page.tsx` — Shortage warning banner for unassigned HIGH/CRITICAL incidents and pre-confirmation Assignment Preview.
+  - `frontend/src/app/responder/resources/page.tsx` — Per-type availability summary strip, `AvailabilityChip` table, and quick availability toggles.
+  - Added `frontend/src/app/responder/command-centre/page.tsx` — S.H.I.E.L.D. Emergency Command Centre with 5s auto-sync, Global Threat Level + "Why this level", Active Critical Incidents, Resource Posture bars, and Shortage Warnings.
+
 ### [2026-12-09] Setup & Environment Checklist
 - Audited `.env`, `.env.local`, and `.env.example` files across root, `backend/`, and `frontend/` (without exposing secrets).
 - Added `SETUP_CHECKLIST.md` with per-file key status and step-by-step launch instructions (Neon `DATABASE_URL` in `backend/.env`, Clerk, Supabase Storage, Alembic migrations, seeding, and local dev commands).

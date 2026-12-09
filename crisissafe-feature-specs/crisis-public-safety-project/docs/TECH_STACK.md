@@ -64,6 +64,7 @@ Populate this section after selecting the stack. Keep actual secret values in a 
 | `NEXT_PUBLIC_API_URL` | FastAPI backend base URL for Next.js | Yes | `http://localhost:8000` |
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk frontend publishable key | Yes | `pk_test_...` |
 | `CLERK_SECRET_KEY` | Server-only key for the Next.js Clerk middleware | For sign-in | Set through Clerk CLI |
+| `ADMIN_ACCESS_KEY` | Separate secret for privileged admin APIs | For admin access | Generate 32 random bytes with Python's `secrets.token_urlsafe(32)` and store in the backend secret environment |
 | `CLERK_JWKS_URL` | Clerk JWKS endpoint for FastAPI JWT verification | Yes | `https://<your-clerk-domain>/.well-known/jwks.json` |
 | `SUPABASE_URL` | Supabase project URL for Storage | If image upload is enabled | `https://xxx.supabase.co` |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase server-side key for private bucket uploads | If image upload is enabled | `<set-locally>` |

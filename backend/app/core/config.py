@@ -3,6 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -29,6 +30,7 @@ class Settings(BaseSettings):
     # Auth, storage, and geocoding placeholders for upcoming phases
     clerk_jwks_url: str = ""
     clerk_secret_key: str = ""
+    admin_access_key: SecretStr = SecretStr("")
     supabase_url: str = ""
     supabase_service_role_key: str = ""
     supabase_storage_bucket: str = "incident-attachments"

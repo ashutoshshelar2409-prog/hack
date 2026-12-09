@@ -1,5 +1,7 @@
 # Crisis Management & Public Safety
 
+Open `/admin` directly, sign in with an active Clerk-backed admin account, and enter the installation's `ADMIN_ACCESS_KEY`. FastAPI checks both credentials on every admin-only request. Locking the dashboard, refreshing, or leaving the page clears the key from the page's memory.
+
 For local debugging, `next dev` uses `frontend/.next-dev` and production builds use `frontend/.next`. Restart `next start` after each production build. From `backend`, run `alembic upgrade head` when new migrations land so the API and database schema stay in sync.
 
 Next.js embeds `NEXT_PUBLIC_API_URL` at build time. Set it to the running FastAPI address before building, and include the frontend origin in FastAPI's `CORS_ORIGINS`. For the default local API in PowerShell, use `$env:NEXT_PUBLIC_API_URL = 'http://localhost:8000'` before `npm run build`.

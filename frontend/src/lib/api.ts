@@ -439,12 +439,13 @@ export async function listPublicAnnouncements(): Promise<AnnouncementItem[]> {
 
 export async function getAdminAnalyticsSummary(
   token: string,
+  adminKey: string,
   includeDemo = false
 ): Promise<AnalyticsSummary> {
   return fetchApi<AnalyticsSummary>(
     `/api/v1/admin/analytics/summary?include_demo=${includeDemo}`,
     {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { Authorization: `Bearer ${token}`, "X-Admin-Key": adminKey },
       cache: "no-store",
     }
   );
@@ -546,10 +547,11 @@ export async function getResourceRecommendations(
 
 export async function getResponderHotspots(
   token: string,
-  kThreshold = 2
+  kThreshold = 2,
+  includeDemo = false
 ): Promise<HotspotsResponse> {
   return fetchApi<HotspotsResponse>(
-    `/api/v1/responder/analytics/hotspots?k_threshold=${kThreshold}`,
+    `/api/v1/responder/analytics/hotspots?k_threshold=${kThreshold}&include_demo=${includeDemo}`,
     { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" }
   );
 }

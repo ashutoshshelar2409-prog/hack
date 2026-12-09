@@ -144,7 +144,7 @@ def test_critical_incident_creates_responder_notification_and_mark_read(
 def test_admin_analytics_and_formula_safe_csv_export(phase6_client: TestClient) -> None:
     cit_headers = {"Authorization": "Bearer citizen-token"}
     resp_headers = {"Authorization": "Bearer responder-token"}
-    admin_headers = {"Authorization": "Bearer admin-token"}
+    admin_headers = {"Authorization": "Bearer admin-token", "X-Admin-Key": "test-admin-key"}
 
     # Non-admins cannot access analytics or CSV export
     assert (

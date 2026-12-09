@@ -181,7 +181,7 @@ def test_rbac_enforcement_and_admin_role_audit(test_client: TestClient) -> None:
     assert forbidden.status_code == 403
 
     # Admin promotes citizen to RESPONDER
-    admin_headers = {"Authorization": "Bearer admin-token"}
+    admin_headers = {"Authorization": "Bearer admin-token", "X-Admin-Key": "test-admin-key"}
     admin_me = test_client.get("/api/v1/me", headers=admin_headers)
     assert admin_me.status_code == 200
     admin_id = admin_me.json()["id"]
@@ -217,3 +217,23 @@ def test_rbac_enforcement_and_admin_role_audit(test_client: TestClient) -> None:
     audits = asyncio.run(_check_audit())
     assert len(audits) == 1
     assert audits[0].action == "ROLE_UPDATED"
+
+
+def test_admin_login_requires_active_admin_and_key(test_client: TestClient) -> None:
+    admin = {"Authorization": "Bearer admin-token"}
+    key = {"X-Admin-Key": "test-admin-key"}
+    unlock = "/api/v1/admin/unlock"
+    assert test_client.post(unlock, headers=key).status_code == 401
+    assert (
+        test_client.post(
+            unlock, headers={**key, "Authorization": "Bearer citizen-token"}
+        ).status_code
+        == 403
+    )
+    assert (
+        test_client.post(unlock, headers={**admin, "X-Admin-Key": "incorrect"}).status_code == 403
+    )
+    assert test_client.post(unlock, headers={**admin, **key}).status_code == 204
+    summary = "/api/v1/admin/analytics/summary"
+    assert test_client.get(summary, headers=admin).status_code == 403
+    assert test_client.get(summary, headers={**admin, **key}).status_code == 200

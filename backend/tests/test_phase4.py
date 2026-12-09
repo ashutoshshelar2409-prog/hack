@@ -93,7 +93,7 @@ def test_resource_endpoints_reject_unauthorized(phase4_client: TestClient) -> No
 
 
 def test_atomic_assignment_double_allocation_and_release_rule(phase4_client: TestClient) -> None:
-    admin_headers = {"Authorization": "Bearer admin-token"}
+    admin_headers = {"Authorization": "Bearer admin-token", "X-Admin-Key": "test-admin-key"}
     resp_headers = {"Authorization": "Bearer responder-token"}
 
     # 1. Admin creates a resource
@@ -188,7 +188,7 @@ def test_atomic_assignment_double_allocation_and_release_rule(phase4_client: Tes
 def test_maintenance_resource_not_released_to_available_on_cancel(
     phase4_client: TestClient,
 ) -> None:
-    admin_headers = {"Authorization": "Bearer admin-token"}
+    admin_headers = {"Authorization": "Bearer admin-token", "X-Admin-Key": "test-admin-key"}
     resp_headers = {"Authorization": "Bearer responder-token"}
 
     res_id = phase4_client.post(

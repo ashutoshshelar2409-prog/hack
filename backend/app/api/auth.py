@@ -45,6 +45,11 @@ async def read_current_profile(
     )
 
 
+@router.post("/admin/unlock", status_code=204)
+async def unlock_admin(_admin: Annotated[User, Depends(require_roles(UserRole.ADMIN))]) -> None:
+    """Verify the account and key before the client opens the dashboard."""
+
+
 @router.patch("/admin/users/{user_id}/role", response_model=UserProfileResponse)
 async def update_user_role(
     user_id: str,

@@ -2,10 +2,11 @@
 
 from collections.abc import Callable
 from functools import lru_cache
+from secrets import compare_digest
 from typing import Annotated, Any
 
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt import PyJWKClient
 from sqlalchemy import select
@@ -127,6 +128,7 @@ def require_roles(*allowed_roles: UserRole) -> Callable[..., User]:
     allowed_values = {r.value for r in allowed_roles}
 
     async def _role_guard(
+        request: Request,
         current_user: Annotated[User, Depends(get_current_user)],
     ) -> User:
         if current_user.role not in allowed_values:
@@ -134,6 +136,13 @@ def require_roles(*allowed_roles: UserRole) -> Callable[..., User]:
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="You do not have permission to perform this action.",
             )
+        if allowed_values == {UserRole.ADMIN.value}:
+            expected = get_settings().admin_access_key.get_secret_value()
+            if not expected:
+                raise HTTPException(status_code=503, detail="Admin login is not configured.")
+            supplied = request.headers.get("X-Admin-Key", "")
+            if not compare_digest(supplied.encode(), expected.encode()):
+                raise HTTPException(status_code=403, detail="A valid admin secret key is required.")
         return current_user
 
     return _role_guard

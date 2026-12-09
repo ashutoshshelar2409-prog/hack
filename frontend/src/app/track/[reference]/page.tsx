@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { ApiErrorEnvelope, IncidentPublic, STATUS_DISPLAY, trackIncident } from "@/lib/api";
+import { StatusChip, StatusStepper } from "@/components/ui/Badges";
+import { ApiErrorEnvelope, IncidentPublic, trackIncident } from "@/lib/api";
 
 export default function TrackDetailPage() {
   const params = useParams<{ reference: string }>();
@@ -12,23 +13,18 @@ export default function TrackDetailPage() {
   const [incident, setIncident] = useState<IncidentPublic | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
     let active = true;
     async function load() {
       setLoading(true);
       setError(null);
-      setNotFound(false);
       try {
         const data = await trackIncident(reference);
         if (active) setIncident(data);
       } catch (err) {
         const apiErr = err as ApiErrorEnvelope;
-        if (active) {
-          setNotFound(apiErr?.code === "HTTP_404");
-          setError(apiErr?.code ? apiErr.message : "Could not reach the tracking service. Try again shortly.");
-        }
+        if (active) setError(apiErr?.message || "Could not load incident.");
       } finally {
         if (active) setLoading(false);
       }
@@ -48,7 +44,7 @@ export default function TrackDetailPage() {
   if (error || !incident) {
     return (
       <section className="card">
-        <h1>{notFound ? "Incident Not Found" : "Tracking Unavailable"}</h1>
+        <h1>Incident Not Found</h1>
         <p className="alert alert-error" role="alert">
           {error || "No incident matched that reference."}
         </p>
@@ -61,12 +57,6 @@ export default function TrackDetailPage() {
     );
   }
 
-  const statusMeta = STATUS_DISPLAY[incident.status] ?? {
-    label: incident.status,
-    icon: "●",
-    tone: "neutral",
-  };
-
   return (
     <section aria-labelledby="detail-heading" className="card">
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "0.75rem" }}>
@@ -77,12 +67,11 @@ export default function TrackDetailPage() {
           </h1>
         </div>
         <div>
-          <span className={`badge badge-${statusMeta.tone}`}>
-            <span aria-hidden="true">{statusMeta.icon}</span>
-            <span>Status: {statusMeta.label}</span>
-          </span>
+          <StatusChip status={incident.status} />
         </div>
       </div>
+
+      <StatusStepper currentStatus={incident.status} />
 
       <dl style={{ marginTop: "1rem" }}>
         <dt>
@@ -96,11 +85,6 @@ export default function TrackDetailPage() {
         <dd style={{ marginLeft: 0, marginBottom: "0.75rem" }}>{incident.description}</dd>
 
         <dt>
-          <strong>Priority</strong>
-        </dt>
-        <dd style={{ marginLeft: 0, marginBottom: "0.75rem" }}>{incident.priority}</dd>
-
-        <dt>
           <strong>Attachment</strong>
         </dt>
         <dd style={{ marginLeft: 0, marginBottom: "0.75rem" }}>
@@ -108,7 +92,7 @@ export default function TrackDetailPage() {
         </dd>
       </dl>
 
-      <h2>Progress Timeline</h2>
+      <h2>Public Progress Timeline</h2>
       {incident.events.length === 0 ? (
         <p className="form-hint">No timeline events recorded yet.</p>
       ) : (

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { ResponderAuthGate } from "@/components/ResponderAuthGate";
+import { AvailabilityChip, PriorityBadge, StatusChip } from "@/components/ui/Badges";
 import {
   AiSuggestionItem,
   ALLOWED_NEXT_STATUSES,
@@ -185,6 +186,17 @@ function ResponderIncidentDetailView({
   };
   const allowedTransitions = ALLOWED_NEXT_STATUSES[incident.status] ?? [];
 
+  const activeAssignments = assignments.filter(
+    (a) =>
+      a.assignment_status === "ASSIGNED" ||
+      a.assignment_status === "EN_ROUTE" ||
+      a.assignment_status === "ON_SCENE"
+  );
+  const showShortageBanner =
+    (incident.priority === "CRITICAL" || incident.priority === "HIGH") &&
+    activeAssignments.length === 0;
+  const selectedResource = availableResources.find((r) => r.id === selectedResourceId);
+
   return (
     <section aria-labelledby="resp-detail-heading" className="card">
       <p>
@@ -193,15 +205,16 @@ function ResponderIncidentDetailView({
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginTop: "0.5rem" }}>
         <span className="badge">{incident.reference}</span>
-        <span className={`badge badge-${pr.tone}`}>
-          <span aria-hidden="true">{pr.icon}</span>
-          <span>Priority: {pr.label}</span>
-        </span>
-        <span className={`badge badge-${st.tone}`}>
-          <span aria-hidden="true">{st.icon}</span>
-          <span>Status: {st.label}</span>
-        </span>
+        <PriorityBadge priority={incident.priority} />
+        <StatusChip status={incident.status} />
       </div>
+
+      {showShortageBanner && (
+        <div className="alert alert-error" role="alert" style={{ marginTop: "1rem" }}>
+          <strong>⚠ No resource assigned:</strong> This {incident.priority} incident currently has
+          0 active resources assigned.
+        </div>
+      )}
 
       <h1 id="resp-detail-heading" style={{ marginTop: "0.75rem" }}>
         {incident.incident_type} Incident
@@ -325,7 +338,8 @@ function ResponderIncidentDetailView({
               a.assignment_status === "ON_SCENE";
             return (
               <div key={a.id} className="card">
-                <span className="badge">{a.assignment_status}</span>
+                <AvailabilityChip status={a.assignment_status === "COMPLETED" || a.assignment_status === "CANCELLED" ? "AVAILABLE" : "ASSIGNED"} />
+                <span className="badge" style={{ marginLeft: "0.35rem" }}>{a.assignment_status}</span>
                 <h3 style={{ margin: "0.35rem 0" }}>{a.resource_name ?? a.resource_id}</h3>
                 <p className="form-hint">{a.resource_type}</p>
                 {a.notes && <p>{a.notes}</p>}
@@ -428,9 +442,17 @@ function ResponderIncidentDetailView({
                 placeholder="Dispatch instructions or staging note"
               />
             </div>
+            {selectedResource && (
+              <div className="alert alert-warn" role="status">
+                <strong>Assignment Preview:</strong> Assigning{" "}
+                <strong>{selectedResource.name}</strong> ({selectedResource.resource_type}) to{" "}
+                <strong>{incident.reference}</strong> will mark the resource as{" "}
+                <strong>ASSIGNED</strong>.
+              </div>
+            )}
             <div>
               <button type="submit" className="btn btn-primary" disabled={assigning}>
-                {assigning ? "Assigning..." : "Assign Resource"}
+                {assigning ? "Assigning..." : "Confirm & Assign Resource"}
               </button>
             </div>
           </>

@@ -1,15 +1,29 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ResponderAuthGate } from "@/components/ResponderAuthGate";
+import { AvailabilityChip } from "@/components/ui/Badges";
 import {
   ApiErrorEnvelope,
   AVAILABILITY_DISPLAY,
+  fetchApi,
   listResources,
   RESOURCE_TYPE_DISPLAY,
   ResourceItem,
 } from "@/lib/api";
+
+async function setResourceAvailability(
+  token: string,
+  resourceId: string,
+  availabilityStatus: string
+): Promise<ResourceItem> {
+  return fetchApi<ResourceItem>(`/api/v1/resources/${encodeURIComponent(resourceId)}`, {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ availability_status: availabilityStatus }),
+  });
+}
 
 function ResourceDirectoryView({ token }: { token: string }) {
   const [items, setItems] = useState<ResourceItem[]>([]);
@@ -39,6 +53,25 @@ function ResourceDirectoryView({ token }: { token: string }) {
     load();
   }, [load]);
 
+  async function handleAvailabilityChange(id: string, nextState: string) {
+    setError(null);
+    try {
+      await setResourceAvailability(token, id, nextState);
+      await load();
+    } catch (err) {
+      const apiErr = err as ApiErrorEnvelope;
+      setError(apiErr?.message || "Could not update resource availability.");
+    }
+  }
+
+  const summaryByType = useMemo(() => {
+    return Object.entries(RESOURCE_TYPE_DISPLAY).map(([rt, meta]) => {
+      const matching = items.filter((r) => r.resource_type === rt);
+      const available = matching.filter((r) => r.availability_status === "AVAILABLE").length;
+      return { rt, ...meta, available, total: matching.length };
+    });
+  }, [items]);
+
   return (
     <section aria-labelledby="res-dir-heading">
       <p>
@@ -54,6 +87,25 @@ function ResourceDirectoryView({ token }: { token: string }) {
         <button type="button" className="btn btn-secondary" onClick={load}>
           Refresh Directory
         </button>
+      </div>
+
+      {/* Per-type availability summary strip */}
+      <div className="summary-strip" aria-label="Resource availability summary">
+        {summaryByType.map((s) => (
+          <div key={s.rt} className="stat-tile">
+            <div className="stat-tile-value">
+              {s.available}/{s.total}
+            </div>
+            <div className="stat-tile-label">
+              {s.icon} {s.label}
+            </div>
+            {s.total > 0 && s.available === 0 && (
+              <span className="badge badge-danger" style={{ marginTop: "0.35rem" }}>
+                0 Available
+              </span>
+            )}
+          </div>
+        ))}
       </div>
 
       <div
@@ -119,41 +171,65 @@ function ResourceDirectoryView({ token }: { token: string }) {
           <p>No resources found matching the current filters.</p>
         </div>
       ) : (
-        <div className="card-grid">
-          {items.map((res) => {
-            const typeMeta = RESOURCE_TYPE_DISPLAY[res.resource_type] ?? {
-              label: res.resource_type,
-              icon: "🧰",
-            };
-            const availMeta = AVAILABILITY_DISPLAY[res.availability_status] ?? {
-              label: res.availability_status,
-              icon: "●",
-              tone: "neutral",
-            };
-            return (
-              <article key={res.id} className="card">
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginBottom: "0.5rem" }}>
-                  <span className="badge">
-                    <span aria-hidden="true">{typeMeta.icon}</span>
-                    <span>{typeMeta.label}</span>
-                  </span>
-                  <span className={`badge badge-${availMeta.tone}`}>
-                    <span aria-hidden="true">{availMeta.icon}</span>
-                    <span>{availMeta.label}</span>
-                  </span>
-                  {res.is_demo && <span className="badge">Sample Data</span>}
-                </div>
-                <h2 style={{ margin: "0.25rem 0" }}>{res.name}</h2>
-                <p className="form-hint">
-                  Base: {res.location_text || "Not specified"}
-                  {res.crew_size ? ` · Crew: ${res.crew_size}` : ""}
-                </p>
-                <p className="form-hint">
-                  Updated: {new Date(res.updated_at).toLocaleString()}
-                </p>
-              </article>
-            );
-          })}
+        <div className="data-table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Resource</th>
+                <th>Type</th>
+                <th>Availability</th>
+                <th>Base Location</th>
+                <th>Last Updated</th>
+                <th>Quick Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((res) => {
+                const typeMeta = RESOURCE_TYPE_DISPLAY[res.resource_type] ?? {
+                  label: res.resource_type,
+                  icon: "🧰",
+                };
+                return (
+                  <tr key={res.id}>
+                    <td>
+                      <strong>{res.name}</strong>{" "}
+                      {res.is_demo && <span className="badge">Sample Data</span>}
+                    </td>
+                    <td>
+                      <span aria-hidden="true">{typeMeta.icon}</span> {typeMeta.label}
+                    </td>
+                    <td>
+                      <AvailabilityChip status={res.availability_status} />
+                    </td>
+                    <td>{res.location_text || "Not specified"}</td>
+                    <td>{new Date(res.updated_at).toLocaleString()}</td>
+                    <td>
+                      <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
+                        {res.availability_status !== "AVAILABLE" && (
+                          <button
+                            type="button"
+                            className="btn btn-secondary"
+                            onClick={() => handleAvailabilityChange(res.id, "AVAILABLE")}
+                          >
+                            Set Available
+                          </button>
+                        )}
+                        {res.availability_status !== "MAINTENANCE" && (
+                          <button
+                            type="button"
+                            className="btn btn-secondary"
+                            onClick={() => handleAvailabilityChange(res.id, "MAINTENANCE")}
+                          >
+                            Maintenance
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
     </section>

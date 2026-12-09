@@ -14,12 +14,12 @@ import {
   submitIncident,
 } from "@/lib/api";
 
-const INCIDENT_TYPES: Array<{ value: IncidentType; label: string }> = [
-  { value: "ACCIDENT", label: "Road / Vehicle Accident" },
-  { value: "FIRE", label: "Fire / Smoke" },
-  { value: "FLOOD", label: "Flood / Waterlogging" },
-  { value: "MEDICAL", label: "Medical Emergency" },
-  { value: "OTHER", label: "Other Emergency" },
+const INCIDENT_TYPES: Array<{ value: IncidentType; label: string; icon: string }> = [
+  { value: "ACCIDENT", label: "Accident", icon: "🚗" },
+  { value: "FIRE", label: "Fire / Smoke", icon: "🔥" },
+  { value: "FLOOD", label: "Flood", icon: "🌊" },
+  { value: "MEDICAL", label: "Medical", icon: "🩺" },
+  { value: "OTHER", label: "Other", icon: "⚠" },
 ];
 
 const DRAFT_STORAGE_KEY = "crisissafe_offline_draft_v1";
@@ -57,12 +57,12 @@ export default function ReportIncidentPage() {
       : `req-${Date.now()}`
   );
 
+  const [reviewing, setReviewing] = useState(false);
   const [savedDraft, setSavedDraft] = useState<OfflineDraft | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [created, setCreated] = useState<IncidentPublic | null>(null);
 
-  // Load any saved offline draft on mount
   useEffect(() => {
     try {
       const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
@@ -74,7 +74,6 @@ export default function ReportIncidentPage() {
     }
   }, []);
 
-  // Debounced Nominatim address search (500ms)
   useEffect(() => {
     const clean = addressQuery.trim();
     if (clean.length < 3) {
@@ -178,22 +177,25 @@ export default function ReportIncidentPage() {
     }
   }
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  function validateBeforeReview(): boolean {
     setErrorMessage(null);
-
     if (description.trim().length < 5) {
       setErrorMessage("Please enter a clear description (at least 5 characters).");
-      return;
+      return false;
     }
     if (locationText.trim().length < 3) {
       setErrorMessage("Please enter a readable address or landmark.");
-      return;
+      return false;
     }
     if (imageFile && imageFile.size > 5 * 1024 * 1024) {
       setErrorMessage("Image file must be 5 MB or smaller.");
-      return;
+      return false;
     }
+    return true;
+  }
+
+  async function handleConfirmedSubmit() {
+    if (!validateBeforeReview()) return;
 
     const formData = new FormData();
     formData.append("incident_type", incidentType);
@@ -216,10 +218,12 @@ export default function ReportIncidentPage() {
     try {
       const result = await submitIncident(formData);
       clearSavedDraft();
+      setReviewing(false);
       setCreated(result);
     } catch (err) {
       const apiErr = err as ApiErrorEnvelope;
       saveDraftLocally();
+      setReviewing(false);
       setErrorMessage(
         (apiErr?.message || "Network or server error.") +
           " Your report was saved locally as a Draft (NOT submitted)."
@@ -246,7 +250,7 @@ export default function ReportIncidentPage() {
         </p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", marginTop: "1.25rem" }}>
           <Link href={`/track/${created.reference}`} className="btn btn-primary">
-            Track Incident ({created.reference})
+            Track This Report ({created.reference})
           </Link>
           <button
             type="button"
@@ -275,7 +279,7 @@ export default function ReportIncidentPage() {
       </p>
 
       {savedDraft && (
-        <div className="alert" style={{ marginBottom: "1rem", backgroundColor: "#fffbeb" }}>
+        <div className="alert alert-warn" style={{ marginBottom: "1rem" }}>
           <span className="badge badge-warn">Draft — NOT submitted</span>
           <p style={{ margin: "0.5rem 0" }}>
             Saved offline at {new Date(savedDraft.savedAt).toLocaleString()}:{" "}
@@ -298,153 +302,211 @@ export default function ReportIncidentPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="form-stack" noValidate>
-        <div className="form-field">
-          <label htmlFor="incident-type" className="form-label">
-            Incident Type (required)
-          </label>
-          <span className="form-hint">Helps responders route the report to the right team.</span>
-          <select
-            id="incident-type"
-            className="form-select"
-            value={incidentType}
-            onChange={(e) => setIncidentType(e.target.value as IncidentType)}
-            required
-          >
-            {INCIDENT_TYPES.map((item) => (
-              <option key={item.value} value={item.value}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="form-field">
-          <label htmlFor="incident-description" className="form-label">
-            Description (required)
-          </label>
-          <span className="form-hint">
-            Briefly describe what happened, hazards, or injuries (5–2000 characters).
-          </span>
-          <textarea
-            id="incident-description"
-            className="form-textarea"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            maxLength={2000}
-            required
-            placeholder="Example: Water entering ground floor near Central Bus Stand, 3 people stranded."
-          />
-        </div>
-
-        <div className="form-field">
-          <label htmlFor="incident-location" className="form-label">
-            Location / Landmark (required)
-          </label>
-          <span className="form-hint">
-            Enter a street address, intersection, or recognizable landmark.
-          </span>
-          <input
-            id="incident-location"
-            type="text"
-            className="form-input"
-            value={locationText}
-            onChange={(e) => setLocationText(e.target.value)}
-            maxLength={500}
-            required
-            placeholder="Example: Central Bus Stand, Sector 4"
-          />
-
-          <div style={{ marginTop: "0.5rem" }}>
-            <label htmlFor="address-search" className="form-hint">
-              Or search address via OpenStreetMap (debounced):
-            </label>
-            <input
-              id="address-search"
-              type="text"
-              className="form-input"
-              value={addressQuery}
-              onChange={(e) => setAddressQuery(e.target.value)}
-              placeholder="Type 3+ characters to search..."
-            />
-            {searching && <span className="form-hint">Searching addresses...</span>}
-            {searchResults.length > 0 && (
-              <ul className="timeline-list" style={{ marginTop: "0.4rem" }}>
-                {searchResults.map((res, idx) => (
-                  <li key={`${res.lat}-${res.lng}-${idx}`}>
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      style={{ width: "100%", justifyContent: "flex-start", textAlign: "left" }}
-                      onClick={() => {
-                        setLocationText(res.display_name);
-                        setLatitude(res.lat);
-                        setLongitude(res.lng);
-                        setLocationSource("ADDRESS");
-                        setSearchResults([]);
-                        setAddressQuery("");
-                      }}
-                    >
-                      {res.display_name}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginTop: "0.5rem" }}>
-            <button type="button" className="btn btn-secondary" onClick={handleDetectGps}>
-              Use My Current GPS Location
+      {reviewing ? (
+        <div className="card form-stack" aria-labelledby="review-heading">
+          <h2 id="review-heading">Review Your Report</h2>
+          <dl>
+            <dt>
+              <strong>Incident Type</strong>
+            </dt>
+            <dd style={{ marginLeft: 0, marginBottom: "0.5rem" }}>{incidentType}</dd>
+            <dt>
+              <strong>Description</strong>
+            </dt>
+            <dd style={{ marginLeft: 0, marginBottom: "0.5rem" }}>{description}</dd>
+            <dt>
+              <strong>Location</strong>
+            </dt>
+            <dd style={{ marginLeft: 0, marginBottom: "0.5rem" }}>{locationText}</dd>
+            <dt>
+              <strong>Photo Attachment</strong>
+            </dt>
+            <dd style={{ marginLeft: 0, marginBottom: "0.5rem" }}>
+              {imageFile ? imageFile.name : "None"}
+            </dd>
+          </dl>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem" }}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={submitting}
+              onClick={handleConfirmedSubmit}
+            >
+              {submitting ? "Submitting Report..." : "Confirm & Submit Report"}
             </button>
             <button
               type="button"
               className="btn btn-secondary"
-              onClick={() => setShowMap((prev) => !prev)}
+              disabled={submitting}
+              onClick={() => setReviewing(false)}
             >
-              {showMap ? "Hide Map Pin Picker" : "Pick Pin on Map (Optional)"}
+              Back to Edit
             </button>
           </div>
-          {gpsStatus && (
-            <p className="form-hint" aria-live="polite">
-              {gpsStatus}
-            </p>
-          )}
-          {showMap && (
-            <div style={{ marginTop: "0.5rem" }}>
-              <LeafletMap
-                center={[latitude ?? 28.6139, longitude ?? 77.209]}
-                draggablePin={latitude !== null && longitude !== null ? [latitude, longitude] : null}
-                onPinMove={handlePinMove}
-                height="280px"
-              />
+        </div>
+      ) : (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (validateBeforeReview()) setReviewing(true);
+          }}
+          className="form-stack"
+          noValidate
+        >
+          <div className="form-field">
+            <span className="form-label" id="type-group-label">
+              What happened? (required)
+            </span>
+            <div className="type-card-grid" role="radiogroup" aria-labelledby="type-group-label">
+              {INCIDENT_TYPES.map((item) => {
+                const selected = incidentType === item.value;
+                return (
+                  <button
+                    key={item.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    className={`type-card-btn ${selected ? "selected" : ""}`}
+                    onClick={() => setIncidentType(item.value)}
+                  >
+                    <span aria-hidden="true">{item.icon}</span>
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
             </div>
-          )}
-        </div>
+          </div>
 
-        <div className="form-field">
-          <label htmlFor="incident-image" className="form-label">
-            Photo Attachment (optional)
-          </label>
-          <span className="form-hint">JPG, PNG, or WEBP up to 5 MB.</span>
-          <input
-            id="incident-image"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            className="form-input"
-            onChange={(e) => setImageFile(e.target.files?.[0] ?? null)}
-          />
-        </div>
+          <div className="form-field">
+            <label htmlFor="incident-description" className="form-label">
+              Describe what you see (required)
+            </label>
+            <span className="form-hint">
+              Include hazards, people affected, or injuries ({2000 - description.length} characters
+              remaining).
+            </span>
+            <textarea
+              id="incident-description"
+              className="form-textarea"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              maxLength={2000}
+              required
+              placeholder="Example: Water entering ground floor near Central Bus Stand, 3 people stranded."
+            />
+          </div>
 
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem" }}>
-          <button type="submit" className="btn btn-primary" disabled={submitting}>
-            {submitting ? "Submitting Report..." : "Submit Emergency Report"}
-          </button>
-          <button type="button" className="btn btn-secondary" onClick={saveDraftLocally}>
-            Save Draft Offline
-          </button>
-        </div>
-      </form>
+          <div className="form-field">
+            <label htmlFor="incident-location" className="form-label">
+              Where? Address or landmark (required)
+            </label>
+            <span className="form-hint">
+              Enter a street address, intersection, or recognizable landmark.
+            </span>
+            <input
+              id="incident-location"
+              type="text"
+              className="form-input"
+              value={locationText}
+              onChange={(e) => setLocationText(e.target.value)}
+              maxLength={500}
+              required
+              placeholder="Example: Central Bus Stand, Sector 4"
+            />
+
+            <div style={{ marginTop: "0.5rem" }}>
+              <label htmlFor="address-search" className="form-hint">
+                Or search address via OpenStreetMap (debounced):
+              </label>
+              <input
+                id="address-search"
+                type="text"
+                className="form-input"
+                value={addressQuery}
+                onChange={(e) => setAddressQuery(e.target.value)}
+                placeholder="Type 3+ characters to search..."
+              />
+              {searching && <span className="form-hint">Searching addresses...</span>}
+              {searchResults.length > 0 && (
+                <ul className="timeline-list" style={{ marginTop: "0.4rem" }}>
+                  {searchResults.map((res, idx) => (
+                    <li key={`${res.lat}-${res.lng}-${idx}`}>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        style={{ width: "100%", justifyContent: "flex-start", textAlign: "left" }}
+                        onClick={() => {
+                          setLocationText(res.display_name);
+                          setLatitude(res.lat);
+                          setLongitude(res.lng);
+                          setLocationSource("ADDRESS");
+                          setSearchResults([]);
+                          setAddressQuery("");
+                        }}
+                      >
+                        {res.display_name}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginTop: "0.5rem" }}>
+              <button type="button" className="btn btn-secondary" onClick={handleDetectGps}>
+                Use my location
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setShowMap((prev) => !prev)}
+              >
+                {showMap ? "Hide Map Pin Picker" : "Pick Pin on Map (Optional)"}
+              </button>
+            </div>
+            {gpsStatus && (
+              <p className="form-hint" aria-live="polite">
+                {gpsStatus}
+              </p>
+            )}
+            {showMap && (
+              <div style={{ marginTop: "0.5rem" }}>
+                <LeafletMap
+                  center={[latitude ?? 18.5204, longitude ?? 73.8567]}
+                  draggablePin={
+                    latitude !== null && longitude !== null ? [latitude, longitude] : null
+                  }
+                  onPinMove={handlePinMove}
+                  height="280px"
+                />
+              </div>
+            )}
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="incident-image" className="form-label">
+              Photo (optional)
+            </label>
+            <span className="form-hint">JPG, PNG, or WEBP up to 5 MB.</span>
+            <input
+              id="incident-image"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="form-input"
+              onChange={(e) => setImageFile(e.target.files?.[0] ?? null)}
+            />
+          </div>
+
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem" }}>
+            <button type="submit" className="btn btn-primary">
+              Review &amp; Submit
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={saveDraftLocally}>
+              Save Draft Offline
+            </button>
+          </div>
+        </form>
+      )}
     </section>
   );
 }

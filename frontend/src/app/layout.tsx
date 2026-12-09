@@ -78,11 +78,6 @@ export default function RootLayout({
                     </Link>
                   </li>
                   <li>
-                    <Link href="/admin" className="nav-link">
-                      Admin
-                    </Link>
-                  </li>
-                  <li>
                     <AuthNavControls />
                   </li>
                 </ul>
