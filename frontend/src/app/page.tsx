@@ -1,0 +1,55 @@
+import Link from "next/link";
+
+export default function HomePage() {
+  return (
+    <section aria-labelledby="home-heading">
+      <span className="badge badge-info">Phase 1 &amp; 2 Active — Auth &amp; Incident Reporting</span>
+      <h1 id="home-heading">Crisis Management &amp; Public Safety</h1>
+      <p>
+        One connected platform for citizens to report emergencies, authorized responders to
+        coordinate resources, and the public to find shelter and safety guidance.
+      </p>
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", marginTop: "1rem" }}>
+        <Link href="/report" className="btn btn-primary">
+          Report an Emergency
+        </Link>
+        <Link href="/track" className="btn btn-secondary">
+          Track Incident by Reference
+        </Link>
+      </div>
+
+      <div className="card-grid">
+        <article id="reporting" className="card">
+          <span className="badge badge-success">Module 1 · Reporting Live</span>
+          <h2>Emergency Reporting &amp; Tracking</h2>
+          <p>
+            Submit an incident with type, description, location, and optional image, and follow its
+            verified progress.
+          </p>
+          <p style={{ marginTop: "0.75rem" }}>
+            <Link href="/report">Open Report Form →</Link>
+          </p>
+        </article>
+
+        <article id="resources" className="card">
+          <span className="badge">Module 2 · Planned (Phase 3–4)</span>
+          <h2>Resource &amp; Team Allocation</h2>
+          <p>
+            Authorized responders review incidents, set priority, and atomically assign available
+            ambulances, fire trucks, and rescue teams.
+          </p>
+        </article>
+
+        <article id="safety" className="card">
+          <span className="badge">Module 3 · Planned (Phase 5)</span>
+          <h2>Evacuation &amp; Public Safety</h2>
+          <p>
+            Browse emergency shelters with address, stated capacity, facilities, contacts, and
+            disaster-specific safety instructions.
+          </p>
+        </article>
+      </div>
+    </section>
+  );
+}

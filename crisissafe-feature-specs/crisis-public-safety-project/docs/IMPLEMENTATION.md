@@ -2,7 +2,7 @@
 
 > **Track 01 — Crisis Management & Public Safety**  
 > **Document purpose:** Consolidated engineering and implementation guide synthesized from [`README.md`](../README.md), [`Agent.md`](../Agent.md), [`Claude.md`](../Claude.md), [`skill.md`](../skill.md), [`docs/`](.), and all specifications in [`features/`](../features/README.md).  
-> **Project status:** Planning / Implementation Blueprint (no source-code repository or confirmed stack yet; technology choices must be recorded in [`TECH_STACK.md`](TECH_STACK.md) before scaffolding).
+> **Project status:** Stack Confirmed — Ready for Phase 0 Scaffolding (see [`TECH_STACK.md`](TECH_STACK.md) for confirmed technologies; no application source code exists in the repo yet).
 
 ---
 
@@ -31,8 +31,15 @@ When implementing any part of CrisisSafe, resolve conflicts using the hierarchy 
 
 ## 2. System Architecture
 
-### 2.1 Modular Monolith Structure
-Start with a **modular monolith** backed by a single relational database and optional object/file storage. Avoid microservices, message brokers, or complex GIS until a concrete need is proven.
+### 2.1 Confirmed Stack & Modular Monolith Structure
+Build a **modular monolith** using the confirmed stack from [`TECH_STACK.md`](TECH_STACK.md):
+- **Frontend:** Next.js (TypeScript / React) with Clerk client SDK and Leaflet (OpenStreetMap tiles + `Leaflet.heat` for Hotspot Detection).
+- **Backend:** Python + FastAPI (REST + OpenAPI), verifying Clerk JWTs server-side and enforcing RBAC.
+- **Database:** Neon (Serverless PostgreSQL) with relational transactions and migrations (e.g., SQLAlchemy + Alembic).
+- **File Storage:** Supabase Storage (private bucket + signed URLs for optional incident images).
+- **Geocoding:** Public Nominatim (OSM) proxied through FastAPI with `GeocodeCache` and debounced UI requests to respect the 1 request/second rate limit.
+
+Avoid microservices, message brokers, or complex GIS until a concrete need is proven.
 
 ```mermaid
 flowchart TB
@@ -245,10 +252,10 @@ Every implementation PR/phase must include automated tests covering:
 5. **Public safety:** Public users can read shelters, guidance, and contacts without auth; missing fields are not fabricated; demo data is labelled.
 6. **AI advisory (when enabled):** Feature flags off leave core flows unchanged; AI timeout/error does not block submission; life-threat floor rule raises severity suggestion.
 
-### Pre-Implementation Open Decisions (Confirm in [`TECH_STACK.md`](TECH_STACK.md))
-- [ ] Frontend framework, UI library, backend framework, database, and ORM.
-- [ ] Auth provider/session strategy and whether anonymous reporting is permitted.
-- [ ] Image storage provider and upload size/format limits.
-- [ ] Map/geocoding provider (or list-only v1).
+### Pre-Implementation Open Decisions (Track in [`TECH_STACK.md`](TECH_STACK.md))
+- [x] Frontend framework (`Next.js`), backend framework (`Python + FastAPI`), database (`Neon PostgreSQL`), auth (`Clerk`), storage (`Supabase Storage`), and map/geocoding (`Leaflet + OpenStreetMap + Nominatim + Leaflet.heat`).
+- [ ] Exact Python ORM/migration tool (e.g., SQLAlchemy + Alembic) and UI component/styling library (e.g., Tailwind CSS).
+- [ ] Whether anonymous incident reporting (without Clerk login) is permitted and how tracking tokens work.
+- [ ] Image upload size/format limits.
 - [ ] Final incident categories, priority triage policy, and multi-assignment rules for rescue teams.
 - [ ] Authoritative regional emergency contacts and reviewed safety guidance translations.

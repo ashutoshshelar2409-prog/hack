@@ -6,18 +6,20 @@
 
 | Layer | Confirmed technology | Status / notes |
 |---|---|---|
-| Frontend framework | Not specified | Decide before scaffolding |
-| Language | Not specified | Prefer consistency across the repository |
-| UI/styling | Not specified | Must support responsive and accessible forms/dashboards |
-| Backend framework | Not specified | Must support server-side validation and authorization |
-| API style | Not specified | REST is a simple candidate, not a requirement |
-| Database | Not specified | Relational storage is a strong fit for incident/resource/assignment relationships |
-| ORM / query layer | Not specified | Select with backend |
-| Authentication | Not specified | Define responder identity and permissions |
-| File storage | Not specified | Optional image upload requires safe storage |
-| Maps | Not specified | Map is optional; a list satisfies the brief |
-| Testing | Not specified | Add unit and end-to-end coverage for critical flows |
-| Deployment | Not specified | Choose after local architecture is stable |
+| Frontend framework | Next.js (TypeScript / React) | Confirmed |
+| Language | TypeScript (Frontend) / Python (Backend) | Confirmed |
+| UI/styling | Tailwind CSS / React components (TBD) | Responsive & accessible forms/dashboards |
+| Backend framework | FastAPI (Python) | Confirmed; handles validation, RBAC, domain logic |
+| API style | REST (FastAPI JSON API + OpenAPI) | Confirmed |
+| Database | Neon (Serverless PostgreSQL) | Confirmed; relational integrity & transactions |
+| ORM / query layer | SQLAlchemy 2.0 (async) + Alembic | Confirmed; `0001_phase1_2_core` migration created |
+| Authentication | Clerk | Confirmed; verify Clerk JWTs server-side in FastAPI |
+| File storage | Supabase Storage | Confirmed; private bucket with signed URLs for optional images |
+| Maps | Leaflet + OpenStreetMap tiles | Confirmed; no API key required; list alternative always available |
+| Address search / Geocoding | Public Nominatim (OSM) | Confirmed; debounce UI + backend `GeocodeCache` (1 req/sec limit) |
+| Heatmaps (Star Feature) | `Leaflet.heat` plugin | Confirmed for Hotspot Detection phase |
+| Testing | Pytest (Backend) + Vitest/Playwright (Frontend) | Proposed with confirmed stack |
+| Deployment | TBD (e.g., Vercel for Next.js + Render/Railway/Fly for FastAPI) | Choose after local architecture is stable |
 
 ## 2. Selection criteria
 
@@ -57,50 +59,61 @@ Populate this section after selecting the stack. Keep actual secret values in a 
 | Variable | Purpose | Required? | Example placeholder |
 |---|---|---:|---|
 | `APP_ENV` | Runtime environment | Yes | `development` |
-| `DATABASE_URL` | Database connection | If database is used | `<database-connection-string>` |
-| `AUTH_SECRET` | Session/token signing secret, if applicable | If auth design requires it | `<set-locally>` |
-| `UPLOAD_STORAGE_*` | Attachment storage settings | If image upload is enabled | `<provider-specific>` |
-| `MAP_*` | Map provider configuration | Only if map integration is selected | `<provider-specific>` |
+| `DATABASE_URL` | Neon PostgreSQL connection string | Yes | `postgresql+asyncpg://user:pass@ep-xxx.neon.tech/crisissafe?sslmode=require` |
+| `NEXT_PUBLIC_API_URL` | FastAPI backend base URL for Next.js | Yes | `http://localhost:8000` |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk frontend publishable key | Yes | `pk_test_...` |
+| `CLERK_SECRET_KEY` | Clerk backend secret key | Yes | `sk_test_...` |
+| `CLERK_JWKS_URL` | Clerk JWKS endpoint for FastAPI JWT verification | Yes | `https://<your-clerk-domain>/.well-known/jwks.json` |
+| `SUPABASE_URL` | Supabase project URL for Storage | If image upload is enabled | `https://xxx.supabase.co` |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase server-side key for private bucket uploads | If image upload is enabled | `<set-locally>` |
+| `SUPABASE_STORAGE_BUCKET` | Private bucket name for incident attachments | If image upload is enabled | `incident-attachments` |
+| `NOMINATIM_USER_AGENT` | Required User-Agent header for public Nominatim API | If geocoding is enabled | `CrisisSafe/1.0 (contact@example.com)` |
 
 Document every actual variable, whether it is required, and where it is used. Never commit secret values.
 
 ## 5. Local development commands
 
-Fill in the real commands when the repository and stack are known.
+Fill in exact repo folder paths once scaffolded:
 
 ```bash
-# Install dependencies
-<install-command>
+# 1. Backend (FastAPI)
+cd backend
+python -m venv .venv
+# Activate venv, then install dependencies:
+pip install -r requirements.txt
+# Run database migrations (Alembic):
+alembic upgrade head
+# Seed clearly labelled demo data:
+python -m app.seed
+# Start FastAPI dev server:
+uvicorn app.main:app --reload --port 8000
+# Run backend tests & lint:
+pytest
+ruff check .
 
-# Configure environment
-# Copy the example environment file and fill in local values.
-
-# Run database migrations
-<migration-command>
-
-# Seed clearly labelled demo data
-<seed-command>
-
-# Start local development
-<dev-command>
-
-# Run tests
-<test-command>
-
-# Run lint / type checks
-<quality-check-command>
+# 2. Frontend (Next.js)
+cd frontend
+npm install
+npm run dev
+# Run frontend lint / typecheck / build:
+npm run lint
+npm run typecheck
+npm run build
 ```
-
-Do not leave angle-bracket placeholders in the final developer setup guide once the real stack is chosen.
 
 ## 6. Decision log
 
 | Decision | Choice | Reason | Date | Owner |
 |---|---|---|---|---|
-| Initial architecture | Modular monolith proposed | Simplifies delivery while keeping domain boundaries clear | Pending | Pending |
-| Data storage | Relational database recommended | Supports incident, resource, and assignment relationships/transactions | Pending | Pending |
-| Shelter display | List-first; map optional | The brief explicitly accepts map or list | Pending | Pending |
-| Live updates | Refresh/polling acceptable initially | No realtime integration is required by the brief | Pending | Pending |
+| Initial architecture | Modular monolith (Next.js + FastAPI) | Clear separation of UI and Python API/domain services while keeping delivery fast | 2026-12-09 | Team |
+| Frontend | Next.js | Rapid React/SSR development, strong routing and mobile-first UI support | 2026-12-09 | Team |
+| Backend | Python + FastAPI | Fast API development, Pydantic validation, clean async/ML ecosystem compatibility | 2026-12-09 | Team |
+| Database | Neon (PostgreSQL) | Serverless PostgreSQL with full relational integrity and atomic transactions | 2026-12-09 | Team |
+| Authentication | Clerk | Managed auth with fast setup; FastAPI verifies JWTs and enforces server-side RBAC | 2026-12-09 | Team |
+| File storage | Supabase Storage | Straightforward private bucket storage for optional incident images | 2026-12-09 | Team |
+| Maps & geocoding | Leaflet + OpenStreetMap + Nominatim + `Leaflet.heat` | No API key/credit card required; supports markers, draggable pins, priority colors, debounced/cached address search (1 req/s limit), and heatmaps; list view always retained | 2026-12-09 | Team |
+| Shelter display | List-first; map optional | The brief explicitly accepts map or list | 2026-12-09 | Team |
+| Live updates | Refresh/polling acceptable initially | No realtime integration is required by the brief | 2026-12-09 | Team |
 
 ## 7. Update protocol
 

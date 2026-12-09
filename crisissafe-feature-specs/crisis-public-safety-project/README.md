@@ -396,14 +396,14 @@ If a tooling ecosystem expects a conventional filename such as `AGENTS.md` or `C
 
 ## 12. Current assumptions and open decisions
 
-The only confirmed source at this stage is the supplied project brief. The following are implementation proposals that must be confirmed or updated when the codebase and stack are available:
+The core stack is now confirmed in [`docs/TECH_STACK.md`](docs/TECH_STACK.md) (Next.js, Python/FastAPI, Neon PostgreSQL, Clerk, Supabase Storage, Leaflet/OpenStreetMap/Nominatim). The following remaining decisions must be confirmed as implementation begins:
 
-- [ ] Frontend framework and UI component strategy.
-- [ ] Backend framework and API style.
-- [ ] Database and migration tool.
-- [ ] Authentication provider and exact responder roles.
-- [ ] Image storage provider and upload limits.
-- [ ] Map library/provider, or a list-only first release.
+- [x] Frontend framework (`Next.js`).
+- [x] Backend framework and API style (`Python + FastAPI`, REST).
+- [x] Database (`Neon PostgreSQL`; migration tool TBD).
+- [x] Authentication provider (`Clerk`; exact responder roles/permissions TBD).
+- [x] Image storage provider (`Supabase Storage`; upload limits TBD).
+- [x] Map library/provider (`Leaflet + OpenStreetMap` + `Nominatim` + `Leaflet.heat`).
 - [ ] Incident priority values and status transitions.
 - [ ] Resource categories and rules for simultaneous assignments.
 - [ ] How citizens securely access incident tracking.
