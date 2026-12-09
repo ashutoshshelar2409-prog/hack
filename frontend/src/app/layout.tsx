@@ -68,9 +68,12 @@ export default function RootLayout({
                     </Link>
                   </li>
                   <li>
-                    <Link href="/#safety" className="nav-link">
+                    <Link href="/safety" className="nav-link">
                       Safety &amp; Shelters
                     </Link>
+                  </li>
+                  <li>
+                    <Link href="/responder/resources" className="nav-link">Resources</Link>
                   </li>
                   <li>
                     <AuthNavControls />
