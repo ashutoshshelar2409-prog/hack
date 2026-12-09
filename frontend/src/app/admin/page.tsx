@@ -186,14 +186,38 @@ function AdminKeyForm() {
     </>
   );
   return (
-    <section className="card">
-      <h1>Admin login</h1>
-      <form onSubmit={unlock}>
-        <label className="form-label" htmlFor="admin-key">Admin secret key</label>
-        <input id="admin-key" name="adminKey" type="password" required autoComplete="off" />
-        <button className="btn btn-primary" disabled={busy}>{busy ? "Checking…" : "Unlock dashboard"}</button>
+    <section className="card" style={{ maxWidth: "36rem" }}>
+      <h1 style={{ marginTop: 0 }}>Admin login</h1>
+      <p className="form-hint">
+        Enter the <code>ADMIN_ACCESS_KEY</code> configured in <code>backend/.env</code> to unlock
+        analytics and CSV exports.
+      </p>
+      <form onSubmit={unlock} className="form-stack" style={{ marginTop: "1rem" }}>
+        <div className="form-field">
+          <label className="form-label" htmlFor="admin-key">
+            Admin secret key
+          </label>
+          <input
+            id="admin-key"
+            name="adminKey"
+            type="password"
+            className="form-input"
+            placeholder="Paste ADMIN_ACCESS_KEY..."
+            required
+            autoComplete="off"
+          />
+        </div>
+        <div>
+          <button type="submit" className="btn btn-primary" disabled={busy}>
+            {busy ? "Checking…" : "Unlock dashboard"}
+          </button>
+        </div>
       </form>
-      {error && <p role="alert" className="alert alert-error">{error}</p>}
+      {error && (
+        <p role="alert" className="alert alert-error" style={{ marginTop: "1rem" }}>
+          {error}
+        </p>
+      )}
     </section>
   );
 }
