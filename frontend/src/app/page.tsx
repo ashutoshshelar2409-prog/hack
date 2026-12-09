@@ -3,7 +3,7 @@ import Link from "next/link";
 export default function HomePage() {
   return (
     <section aria-labelledby="home-heading">
-      <span className="badge badge-info">Phase 1 &amp; 2 Active — Auth &amp; Incident Reporting</span>
+      <span className="badge badge-info">Track 01 · Crisis Management &amp; Public Safety</span>
       <h1 id="home-heading">Crisis Management &amp; Public Safety</h1>
       <p>
         One connected platform for citizens to report emergencies, authorized responders to
@@ -45,14 +45,16 @@ export default function HomePage() {
         </article>
 
         <article id="safety" className="card">
-          <span className="badge">Module 3 · Planned (Phase 5)</span>
+          <span className="badge badge-success">Module 3 · Safety directory</span>
           <h2>Evacuation &amp; Public Safety</h2>
           <p>
             Browse emergency shelters with address, stated capacity, facilities, contacts, and
             disaster-specific safety instructions.
           </p>
+          <p style={{ marginTop: "0.75rem" }}><Link href="/safety">Open Shelters &amp; Safety →</Link></p>
         </article>
       </div>
+      <div className="card" style={{ marginTop: "1rem" }}><h2>Responder resource allocation</h2><p>Explore the interactive sample resource allocation workflow. Sample records are not live dispatch data.</p><Link href="/responder/resources" className="btn btn-secondary">Open Resource Demo</Link></div>
     </section>
   );
 }
