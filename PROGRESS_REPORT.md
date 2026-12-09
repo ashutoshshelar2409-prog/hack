@@ -5,13 +5,75 @@
 ---
 
 ## Summary of Current State
-- **Current Phase:** Phase 3 Complete (Incident Operations — Responder Queue, Priority & Status Updates)
+- **Current Phase:** Phase 7 Complete (All Phases 0–7 Implemented & Verified)
 - **Confirmed Stack:** Next.js (TypeScript) · FastAPI (Python) · Neon PostgreSQL · Clerk · Supabase Storage · Leaflet + OpenStreetMap + Nominatim + `Leaflet.heat`
 - **Documentation:** Complete blueprint and consolidated implementation guide in `crisissafe-feature-specs/crisis-public-safety-project/docs/IMPLEMENTATION.md` and `TECH_STACK.md`.
 
 ---
 
 ## Change Log
+
+### [2026-12-09] Phase 7 — AI/ML Star Features (Advisory Layer & `Leaflet.heat`)
+- **Backend (`backend/`):**
+  - Added `SystemConfig`, `AiSuggestion`, and `AiFeedback` ORM models in `backend/app/models/ai.py`, `Incident.duplicate_of` in `incident.py`, and Alembic migration `backend/alembic/versions/0005_phase7_ai.py`.
+  - Added `backend/app/services/ai_advisory.py` & `backend/app/api/ai.py` — feature-flagged advisory services for Incident Classification + NLP entity extraction, Severity Prediction with hard-coded life-threat floor rules, Duplicate Incident Detection + human-confirmed link/unlink, Grid Hotspot Detection (`k`-threshold privacy guard), Intelligent Resource Recommendation (available-only + coverage warnings), and Smart Shelter Recommendation (excludes `CLOSED`, adds hazard proximity warnings).
+  - Hooked `run_incident_ai_advisory()` safely into `create_incident()` so AI failures never block submission.
+  - Added `backend/tests/test_phase7.py` — tests classification/severity floor, human accept/dismiss feedback, feature flag toggling, duplicate detection & link/unlink, hotspots, resource recommendations, and smart shelter recommendations.
+- **Frontend (`frontend/`):**
+  - Installed `leaflet.heat` and integrated `heatPoints` into `LeafletMapInner.tsx` & `LeafletMap.tsx`.
+  - Updated `frontend/src/app/responder/incidents/[id]/page.tsx` with AI Advisory Suggestions panel (Accept/Dismiss) and AI Recommended Available Resources.
+  - Updated `frontend/src/app/responder/page.tsx` with Hotspots & Heatmap (`Leaflet.heat`) toggle + accessible ranked cluster list.
+  - Updated `frontend/src/app/safety/page.tsx` with Smart Shelter Recommendations (advisory, with reasons and warnings).
+- **Verification (Phase 7):**
+  - Backend: `ruff check .` passed (`0` errors); `pytest -v` passed (`20/20` tests).
+  - Frontend: `npm run typecheck`, `npm run lint`, and `npm run build` verified.
+
+### [2026-12-09] Phase 6 — Extended Features (Maps, Notifications, Offline Drafts & Admin Analytics)
+- **Backend (`backend/`):**
+  - Added `GeocodeCache`, `Notification`, and `Announcement` ORM models in `backend/app/models/extended.py` and Alembic migration `backend/alembic/versions/0004_phase6_extended.py`.
+  - Added `backend/app/services/geo.py` & `backend/app/api/geo.py` — cached public Nominatim forward/reverse geocoding with 1 req/sec throttling (`/api/v1/geo/search`, `/api/v1/geo/reverse`) plus shelter and responder incident map marker feeds.
+  - Added `backend/app/services/notifications.py` & `backend/app/api/notifications.py` — `CRITICAL` incident alerts for responders/admins, `GET /api/v1/notifications`, ownership-enforced `PATCH /api/v1/notifications/{id}/read`, and public/admin announcements.
+  - Added `backend/app/services/analytics.py` & `backend/app/api/analytics.py` — Admin-only operational summary (`GET /api/v1/admin/analytics/summary`) and redacted, formula-injection-safe CSV export (`GET /api/v1/admin/exports/incidents.csv`, audited).
+  - Added `backend/tests/test_phase6.py` — tests Nominatim caching, `CRITICAL` incident notifications, notification ownership, Admin analytics RBAC, and CSV formula sanitization.
+- **Frontend (`frontend/`):**
+  - Installed `leaflet` and `@types/leaflet`; created `LeafletMapInner.tsx` and SSR-safe dynamic `LeafletMap.tsx` using OpenStreetMap tiles.
+  - Updated `frontend/src/app/report/page.tsx` with debounced Nominatim address search, interactive map pin picker, and `localStorage` offline drafts ("Draft — NOT submitted").
+  - Added list/map toggles to `frontend/src/app/safety/page.tsx` and `frontend/src/app/responder/page.tsx`.
+  - Added `frontend/src/app/notifications/page.tsx` (public announcements + personal notifications) and `frontend/src/app/admin/page.tsx` (analytics KPIs + breakdown tables + CSV export).
+- **Verification (Phase 6):**
+  - Backend: `ruff check .` passed (`0` errors); `pytest -v` passed (`17/17` tests).
+  - Frontend: `npm run typecheck`, `npm run lint`, and `npm run build` verified.
+
+### [2026-12-09] Phase 5 — Evacuation & Public Safety (Module 3)
+- **Backend (`backend/`):**
+  - Added `Shelter`, `SafetyGuidance`, and `EmergencyContact` ORM models in `backend/app/models/safety.py` and Alembic migration `backend/alembic/versions/0003_phase5_public_safety.py`.
+  - Added `backend/app/services/safety.py` & `backend/app/api/safety.py` — public read routes (`GET /api/v1/shelters`, `/shelters/{id}`, `/safety-guidance`, `/emergency-contacts`) with facility filtering and approximate straight-line haversine distance sorting, plus Admin-only audited write routes.
+  - Updated `backend/app/seed.py` with clearly labelled `is_demo=True` sample shelters, flood/fire guidance, and emergency contacts.
+  - Added `backend/tests/test_phase5.py` — tests public read access, nearest-shelter sorting, facility filtering, and Admin-only write RBAC (`403` for citizens/responders).
+- **Frontend (`frontend/`):**
+  - Extended `frontend/src/lib/api.ts` with shelter, safety guidance, and emergency contact types & API helpers.
+  - Added `frontend/src/app/safety/page.tsx` — public Safety & Shelters hub (tap-to-call emergency contacts, shelter list with facility filter + optional GPS nearest sort + copy address, and disaster-specific guidance).
+  - Added `frontend/src/app/safety/shelters/[id]/page.tsx` — shelter detail page showing address, stated capacity (explicitly marked availability not verified), facilities, contact, accessibility notes, and opening hours.
+  - Updated `layout.tsx` and `page.tsx` to link directly to `/safety`.
+- **Verification (Phase 5):**
+  - Backend: `ruff check .` passed (`0` errors); `pytest -v` passed (`14/14` tests).
+  - Frontend: `npm run typecheck`, `npm run lint`, and `npm run build` verified.
+
+### [2026-12-09] Phase 4 — Resource & Team Allocation
+- **Backend (`backend/`):**
+  - Added `ResourceType`, `ResourceAvailability`, and `AssignmentStatus` enums in `backend/app/models/enums.py`.
+  - Added `Resource` and `ResourceAssignment` ORM models in `backend/app/models/resource.py` with partial unique index `uq_active_resource_assignment` on `(resource_id)` for active assignments (`ASSIGNED`, `EN_ROUTE`, `ON_SCENE`).
+  - Added Alembic migration `backend/alembic/versions/0002_phase4_resources.py`.
+  - Added `backend/app/services/resources.py` & `backend/app/api/resources.py` — resource directory (`GET /api/v1/resources`), Admin creation (`POST /api/v1/admin/resources`), availability updates (`PATCH /api/v1/resources/{id}`), atomic assignment (`POST /api/v1/responder/incidents/{id}/assignments`), assignment progression & release rule (`PATCH /api/v1/assignments/{id}`), and assignment history.
+  - Added `backend/app/seed.py` for clearly labelled `is_demo=True` sample ambulance, fire truck, and rescue team.
+  - Added `backend/tests/test_phase4.py` — tests RBAC (`401`/`403`), atomic allocation, double-allocation rejection (`409`), release rule, and `MAINTENANCE` preservation on cancel/complete.
+- **Frontend (`frontend/`):**
+  - Extended `frontend/src/lib/api.ts` with resource & assignment types, `AVAILABILITY_DISPLAY`, and API helpers.
+  - Added `frontend/src/app/responder/resources/page.tsx` — filterable Resource Directory with text + icon + color availability badges.
+  - Updated `frontend/src/app/responder/incidents/[id]/page.tsx` with Assigned Resources panel, status progression buttons, and Assign Available Resource form.
+- **Verification (Phase 4):**
+  - Backend: `ruff check .` passed (`0` errors); `pytest -v` passed (`13/13` tests).
+  - Frontend: `npm run typecheck`, `npm run lint`, and `npm run build` verified.
 
 ### [2026-12-09] Phase 3 — Incident Operations (Responder Queue, Priority & Status Updates)
 - **Backend (`backend/`):**

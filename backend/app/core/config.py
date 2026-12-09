@@ -1,8 +1,19 @@
 """Application configuration loaded from environment variables."""
 
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+PROJECT_DIR = BACKEND_DIR.parent
+
+
+def async_database_url(url: str) -> str:
+    """Use psycopg 3 for Neon URLs, preserving libpq TLS and channel-binding options."""
+    if url.startswith("postgresql://"):
+        return url.replace("postgresql://", "postgresql+psycopg://", 1)
+    return url
 
 
 class Settings(BaseSettings):
@@ -12,6 +23,7 @@ class Settings(BaseSettings):
     app_name: str = "CrisisSafe API"
     cors_origins: str = "http://localhost:3000"
     database_url: str = ""
+    database_url_unpooled: str = ""
     emergency_number: str = "112"
 
     # Auth, storage, and geocoding placeholders for upcoming phases
@@ -23,7 +35,7 @@ class Settings(BaseSettings):
     nominatim_user_agent: str = "CrisisSafe/1.0"
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=(BACKEND_DIR / ".env", PROJECT_DIR / ".env", PROJECT_DIR / ".env.local"),
         env_file_encoding="utf-8",
         extra="ignore",
     )

@@ -2,6 +2,7 @@
 .env
 .env.local
 .env.*.local
+.clerk/
 
 # Python / FastAPI
 __pycache__/
@@ -19,3 +20,4 @@ dist/
 # OS / Editor
 .DS_Store
 Thumbs.db
+.neon

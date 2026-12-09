@@ -1,6 +1,6 @@
 "use client";
 
-import { ClerkProvider, SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
+import { ClerkProvider, Show, SignInButton, SignUpButton, UserButton } from "@clerk/nextjs";
 import { APP_CONFIG } from "@/lib/api";
 
 export function ClerkShell({ children }: { children: React.ReactNode }) {
@@ -17,16 +17,19 @@ export function AuthNavControls() {
 
   return (
     <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
-      <SignedOut>
+      <Show when="signed-out">
         <SignInButton mode="modal">
           <button type="button" className="btn btn-secondary">
             Sign In
           </button>
         </SignInButton>
-      </SignedOut>
-      <SignedIn>
+        <SignUpButton mode="modal">
+          <button type="button" className="btn btn-secondary">Sign Up</button>
+        </SignUpButton>
+      </Show>
+      <Show when="signed-in">
         <UserButton />
-      </SignedIn>
+      </Show>
     </div>
   );
 }

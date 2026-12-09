@@ -14,6 +14,7 @@ from app.models.audit import AuditEvent
 from app.models.enums import IncidentPriority, IncidentStatus, IncidentType, LocationSource
 from app.models.incident import Incident, IncidentAttachment, IncidentEvent
 from app.models.user import User
+from app.services.ai_advisory import run_incident_ai_advisory
 from app.services.storage import validate_and_store_image
 
 
@@ -174,7 +175,9 @@ async def create_incident(
         .options(selectinload(Incident.attachments), selectinload(Incident.events))
         .where(Incident.id == incident_id)
     )
-    return refreshed.scalar_one()
+    created_incident = refreshed.scalar_one()
+    await run_incident_ai_advisory(db, created_incident)
+    return created_incident
 
 
 async def get_incident_by_reference(db: AsyncSession, reference: str) -> Incident:

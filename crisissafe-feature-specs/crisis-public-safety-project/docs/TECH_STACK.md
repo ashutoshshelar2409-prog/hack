@@ -59,10 +59,11 @@ Populate this section after selecting the stack. Keep actual secret values in a 
 | Variable | Purpose | Required? | Example placeholder |
 |---|---|---:|---|
 | `APP_ENV` | Runtime environment | Yes | `development` |
-| `DATABASE_URL` | Neon PostgreSQL connection string | Yes | `postgresql+asyncpg://user:pass@ep-xxx.neon.tech/crisissafe?sslmode=require` |
+| `DATABASE_URL` | Pooled Neon connection for FastAPI | Yes | Set by `neon deploy` |
+| `DATABASE_URL_UNPOOLED` | Direct Neon connection for Alembic | For Neon migrations | Set by `neon deploy` |
 | `NEXT_PUBLIC_API_URL` | FastAPI backend base URL for Next.js | Yes | `http://localhost:8000` |
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk frontend publishable key | Yes | `pk_test_...` |
-| `CLERK_SECRET_KEY` | Clerk backend secret key | Yes | `sk_test_...` |
+| `CLERK_SECRET_KEY` | Server-only key for the Next.js Clerk middleware | For sign-in | Set through Clerk CLI |
 | `CLERK_JWKS_URL` | Clerk JWKS endpoint for FastAPI JWT verification | Yes | `https://<your-clerk-domain>/.well-known/jwks.json` |
 | `SUPABASE_URL` | Supabase project URL for Storage | If image upload is enabled | `https://xxx.supabase.co` |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase server-side key for private bucket uploads | If image upload is enabled | `<set-locally>` |
@@ -73,7 +74,7 @@ Document every actual variable, whether it is required, and where it is used. Ne
 
 ## 5. Local development commands
 
-Fill in exact repo folder paths once scaffolded:
+From the linked repository root, run `npm ci` and `neon deploy`. FastAPI reads the resulting root `.env.local` or `.env`. Process environment variables take precedence. SQLAlchemy uses async psycopg 3 for standard PostgreSQL URLs to preserve Neon's TLS and channel-binding settings. Existing explicit asyncpg URLs remain supported.
 
 ```bash
 # 1. Backend (FastAPI)
@@ -83,10 +84,10 @@ python -m venv .venv
 pip install -r requirements.txt
 # Run database migrations (Alembic):
 alembic upgrade head
-# Seed clearly labelled demo data:
-python -m app.seed
 # Start FastAPI dev server:
 uvicorn app.main:app --reload --port 8000
+# On Windows use a selector loop for psycopg:
+# uvicorn app.main:app --loop asyncio:SelectorEventLoop --port 8000
 # Run backend tests & lint:
 pytest
 ruff check .

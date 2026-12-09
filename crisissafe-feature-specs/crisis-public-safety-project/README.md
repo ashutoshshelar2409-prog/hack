@@ -1,5 +1,9 @@
 # Crisis Management & Public Safety
 
+Clerk sign-in and sign-up open from the navigation when development keys are configured. From `frontend`, link the existing Clerk application and pull its development keys with the Clerk CLI. Configure FastAPI's `CLERK_JWKS_URL` for the same instance. Restart FastAPI and rebuild Next.js after changing keys. Public incident reporting also works anonymously.
+
+The implemented FastAPI backend uses Neon Postgres for incident submission and tracking. Run `npm ci --prefix frontend` and `npm run build` from the repository root to build the Next.js app. Database setup, migrations and API startup are documented in [the technology stack](docs/TECH_STACK.md#5-local-development-commands).
+
 > **Track 01 — Crisis Management & Public Safety**  
 > A connected web application for citizens to report emergencies, authorized responders to coordinate resources, and the public to find shelter and safety information.
 

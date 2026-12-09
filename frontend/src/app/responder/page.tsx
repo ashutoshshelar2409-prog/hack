@@ -2,9 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { LeafletMap } from "@/components/LeafletMap";
 import { ResponderAuthGate } from "@/components/ResponderAuthGate";
 import {
   ApiErrorEnvelope,
+  getResponderHotspots,
+  HotspotsResponse,
   IncidentResponder,
   listResponderIncidents,
   PRIORITY_DISPLAY,
@@ -18,6 +21,8 @@ function ResponderQueueView({ token }: { token: string }) {
   const [priorityFilter, setPriorityFilter] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [viewMode, setViewMode] = useState<"list" | "map" | "hotspots">("list");
+  const [hotspots, setHotspots] = useState<HotspotsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,6 +38,8 @@ function ResponderQueueView({ token }: { token: string }) {
       });
       setItems(res.items);
       setTotal(res.total);
+      const hs = await getResponderHotspots(token, 2).catch(() => null);
+      setHotspots(hs);
     } catch (err) {
       const apiErr = err as ApiErrorEnvelope;
       setError(apiErr?.message || "Failed to load incident queue.");
@@ -54,9 +61,28 @@ function ResponderQueueView({ token }: { token: string }) {
             Showing {items.length} of {total} canonical incident record(s).
           </p>
         </div>
-        <button type="button" className="btn btn-secondary" onClick={loadQueue}>
-          Refresh Queue
-        </button>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
+          <Link href="/responder/resources" className="btn btn-secondary">
+            Resource Directory
+          </Link>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => setViewMode((m) => (m === "map" ? "list" : "map"))}
+          >
+            {viewMode === "map" ? "Incident List View" : "Live Incident Map"}
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => setViewMode((m) => (m === "hotspots" ? "list" : "hotspots"))}
+          >
+            {viewMode === "hotspots" ? "Hide Hotspots" : "Hotspots & Heatmap"}
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={loadQueue}>
+            Refresh Queue
+          </button>
+        </div>
       </div>
 
       <div
@@ -129,6 +155,52 @@ function ResponderQueueView({ token }: { token: string }) {
           />
         </div>
       </div>
+
+      {viewMode === "hotspots" && (
+        <div className="card" style={{ marginTop: "1rem" }}>
+          <h2>Emergency Hotspots &amp; Heatmap (Report Density)</h2>
+          <p className="form-hint">
+            Aggregated cells with k ≥ {hotspots?.k_threshold ?? 2} reports. Displays report density,
+            not verified danger level.
+          </p>
+          {hotspots && hotspots.heat_points.length > 0 ? (
+            <>
+              <LeafletMap
+                center={[hotspots.heat_points[0][0], hotspots.heat_points[0][1]]}
+                heatPoints={hotspots.heat_points}
+              />
+              <ul className="timeline-list">
+                {hotspots.clusters.map((c) => (
+                  <li key={c.cell_id} className="timeline-item">
+                    <strong>{c.dominant_type}</strong> — {c.incident_count} incident(s) near (
+                    {c.center_lat}, {c.center_lng}) [{c.incident_references.join(", ")}]
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p className="form-hint">Not enough located incidents to form a hotspot cluster yet.</p>
+          )}
+        </div>
+      )}
+
+      {viewMode === "map" && (
+        <div style={{ marginTop: "1rem" }}>
+          <LeafletMap
+            center={[28.6139, 77.209]}
+            markers={items
+              .filter((inc) => inc.latitude !== null && inc.longitude !== null)
+              .map((inc) => ({
+                id: inc.id,
+                label: `${inc.reference} (${inc.incident_type})`,
+                subtitle: inc.location_text,
+                lat: inc.latitude as number,
+                lng: inc.longitude as number,
+                priority: inc.priority,
+              }))}
+          />
+        </div>
+      )}
 
       {error && (
         <div className="alert alert-error" role="alert" style={{ marginTop: "1rem" }}>

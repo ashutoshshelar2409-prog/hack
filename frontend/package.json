@@ -11,6 +11,9 @@
   },
   "dependencies": {
     "@clerk/nextjs": "^7.12.4",
+    "@types/leaflet": "^1.9.23",
+    "leaflet": "^1.9.4",
+    "leaflet.heat": "^1.0.1",
     "next": "^15.1.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

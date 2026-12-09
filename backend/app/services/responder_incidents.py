@@ -12,6 +12,7 @@ from app.models.audit import AuditEvent
 from app.models.enums import IncidentPriority, IncidentStatus, IncidentType
 from app.models.incident import Incident, IncidentEvent
 from app.models.user import User
+from app.services.notifications import notify_responders_critical_incident
 
 ALLOWED_STATUS_TRANSITIONS: dict[IncidentStatus, set[IncidentStatus]] = {
     IncidentStatus.SUBMITTED: {IncidentStatus.UNDER_REVIEW, IncidentStatus.ACKNOWLEDGED},
@@ -208,6 +209,8 @@ async def update_responder_incident(
             )
         )
         changes.append(f"priority: {old_priority} -> {incident.priority}")
+        if incident.priority == IncidentPriority.CRITICAL.value:
+            await notify_responders_critical_incident(db, incident)
 
     if payload.status is not None and payload.status.value != incident.status:
         current_status = IncidentStatus(incident.status)

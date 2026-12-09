@@ -3,9 +3,15 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.ai import router as ai_router
+from app.api.analytics import router as analytics_router
 from app.api.auth import router as auth_router
+from app.api.geo import router as geo_router
 from app.api.incidents import router as incidents_router
+from app.api.notifications import router as notifications_router
+from app.api.resources import router as resources_router
 from app.api.responder import router as responder_router
+from app.api.safety import router as safety_router
 from app.core.config import get_settings
 from app.core.database import check_database_health
 from app.core.errors import register_exception_handlers
@@ -30,6 +36,12 @@ register_exception_handlers(app)
 app.include_router(auth_router)
 app.include_router(incidents_router)
 app.include_router(responder_router)
+app.include_router(resources_router)
+app.include_router(ai_router)
+app.include_router(safety_router)
+app.include_router(geo_router)
+app.include_router(notifications_router)
+app.include_router(analytics_router)
 
 
 @app.get("/health", tags=["system"])

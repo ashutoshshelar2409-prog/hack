@@ -1,6 +1,7 @@
 """Alembic async migration environment configured for Neon PostgreSQL."""
 
 import asyncio
+import sys
 from logging.config import fileConfig
 
 from sqlalchemy import pool
@@ -8,7 +9,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
-from app.core.config import get_settings
+from app.core.config import async_database_url, get_settings
 from app.models import Base
 
 config = context.config
@@ -22,8 +23,9 @@ target_metadata = Base.metadata
 def get_database_url() -> str:
     """Resolve database URL from application settings."""
     settings = get_settings()
-    if settings.database_url:
-        return settings.database_url
+    url = settings.database_url_unpooled or settings.database_url
+    if url:
+        return async_database_url(url)
     return config.get_main_option("sqlalchemy.url") or ""
 
 
@@ -63,7 +65,9 @@ async def run_async_migrations() -> None:
 
 def run_migrations_online() -> None:
     """Run migrations in 'online' mode."""
-    asyncio.run(run_async_migrations())
+    loop_factory = asyncio.SelectorEventLoop if sys.platform == "win32" else None
+    with asyncio.Runner(loop_factory=loop_factory) as runner:
+        runner.run(run_async_migrations())
 
 
 if context.is_offline_mode():

@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from app.core.config import get_settings
+from app.core.config import async_database_url, get_settings
 
 _engine: AsyncEngine | None = None
 _session_factory: async_sessionmaker[AsyncSession] | None = None
@@ -25,7 +25,7 @@ def get_engine() -> AsyncEngine | None:
         return None
     if _engine is None:
         _engine = create_async_engine(
-            settings.database_url,
+            async_database_url(settings.database_url),
             pool_pre_ping=True,
         )
         _session_factory = async_sessionmaker(

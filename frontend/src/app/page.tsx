@@ -45,11 +45,14 @@ export default function HomePage() {
         </article>
 
         <article id="safety" className="card">
-          <span className="badge">Module 3 · Planned (Phase 5)</span>
+          <span className="badge badge-success">Module 3 · Public Access Live</span>
           <h2>Evacuation &amp; Public Safety</h2>
           <p>
             Browse emergency shelters with address, stated capacity, facilities, contacts, and
             disaster-specific safety instructions.
+          </p>
+          <p style={{ marginTop: "0.75rem" }}>
+            <Link href="/safety">Open Safety &amp; Shelters →</Link>
           </p>
         </article>
       </div>
