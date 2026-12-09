@@ -1,5 +1,9 @@
 # Crisis Management & Public Safety
 
+For local debugging, `next dev` uses `frontend/.next-dev` and production builds use `frontend/.next`. Restart `next start` after each production build. From `backend`, run `alembic upgrade head` when new migrations land so the API and database schema stay in sync.
+
+Next.js embeds `NEXT_PUBLIC_API_URL` at build time. Set it to the running FastAPI address before building, and include the frontend origin in FastAPI's `CORS_ORIGINS`. For the default local API in PowerShell, use `$env:NEXT_PUBLIC_API_URL = 'http://localhost:8000'` before `npm run build`.
+
 Clerk sign-in and sign-up open from the navigation when development keys are configured. From `frontend`, link the existing Clerk application and pull its development keys with the Clerk CLI. Configure FastAPI's `CLERK_JWKS_URL` for the same instance. Restart FastAPI and rebuild Next.js after changing keys. Public incident reporting also works anonymously.
 
 The implemented FastAPI backend uses Neon Postgres for incident submission and tracking. Run `npm ci --prefix frontend` and `npm run build` from the repository root to build the Next.js app. Database setup, migrations and API startup are documented in [the technology stack](docs/TECH_STACK.md#5-local-development-commands).

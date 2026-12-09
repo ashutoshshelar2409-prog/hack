@@ -12,18 +12,23 @@ export default function TrackDetailPage() {
   const [incident, setIncident] = useState<IncidentPublic | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
     let active = true;
     async function load() {
       setLoading(true);
       setError(null);
+      setNotFound(false);
       try {
         const data = await trackIncident(reference);
         if (active) setIncident(data);
       } catch (err) {
         const apiErr = err as ApiErrorEnvelope;
-        if (active) setError(apiErr?.message || "Could not load incident.");
+        if (active) {
+          setNotFound(apiErr?.code === "HTTP_404");
+          setError(apiErr?.code ? apiErr.message : "Could not reach the tracking service. Try again shortly.");
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -43,7 +48,7 @@ export default function TrackDetailPage() {
   if (error || !incident) {
     return (
       <section className="card">
-        <h1>Incident Not Found</h1>
+        <h1>{notFound ? "Incident Not Found" : "Tracking Unavailable"}</h1>
         <p className="alert alert-error" role="alert">
           {error || "No incident matched that reference."}
         </p>

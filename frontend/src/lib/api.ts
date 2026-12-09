@@ -606,7 +606,7 @@ export async function trackIncident(reference: string): Promise<IncidentPublic> 
   if (!response.ok) {
     let errorBody: ApiErrorEnvelope = {
       code: `HTTP_${response.status}`,
-      message: "Incident not found.",
+      message: response.status === 404 ? "Incident not found." : "Could not load the incident. Try again shortly.",
     };
     try {
       errorBody = (await response.json()) as ApiErrorEnvelope;

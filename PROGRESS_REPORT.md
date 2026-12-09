@@ -13,6 +13,10 @@
 
 ## Change Log
 
+### [2026-12-09] Setup & Environment Checklist
+- Audited `.env`, `.env.local`, and `.env.example` files across root, `backend/`, and `frontend/` (without exposing secrets).
+- Added `SETUP_CHECKLIST.md` with per-file key status and step-by-step launch instructions (Neon `DATABASE_URL` in `backend/.env`, Clerk, Supabase Storage, Alembic migrations, seeding, and local dev commands).
+
 ### [2026-12-09] Phase 7 — AI/ML Star Features (Advisory Layer & `Leaflet.heat`)
 - **Backend (`backend/`):**
   - Added `SystemConfig`, `AiSuggestion`, and `AiFeedback` ORM models in `backend/app/models/ai.py`, `Incident.duplicate_of` in `incident.py`, and Alembic migration `backend/alembic/versions/0005_phase7_ai.py`.
