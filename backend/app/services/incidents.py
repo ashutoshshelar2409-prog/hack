@@ -12,7 +12,7 @@ from sqlalchemy.orm import selectinload
 
 from app.models.audit import AuditEvent
 from app.models.enums import IncidentPriority, IncidentStatus, IncidentType, LocationSource
-from app.models.incident import Incident, IncidentAttachment, IncidentEvent
+from app.models.incident import Incident, IncidentAttachment, IncidentEvent, IncidentVote
 from app.models.user import User
 from app.services.ai_advisory import run_incident_ai_advisory
 from app.services.storage import validate_and_store_image
@@ -207,3 +207,125 @@ async def list_incidents_for_reporter(
         .order_by(Incident.created_at.desc())
     )
     return list(result.scalars().all())
+
+
+class PublicFeedIncident(BaseModel):
+    """Privacy-safe public incident card with community real/fake vote counts."""
+
+    reference: str
+    incident_type: str
+    description: str
+    location_text: str
+    priority: str
+    status: str
+    is_demo: bool
+    created_at: datetime
+    real_votes: int
+    fake_votes: int
+
+
+class VoteRequest(BaseModel):
+    vote: str = Field(pattern="^(REAL|FAKE)$")
+    voter_key: str | None = Field(default=None, max_length=128)
+
+
+class VoteResponse(BaseModel):
+    reference: str
+    real_votes: int
+    fake_votes: int
+    user_vote: str
+
+
+async def list_public_incident_feed(
+    db: AsyncSession, *, limit: int = 12
+) -> list[PublicFeedIncident]:
+    """Return recent privacy-safe incidents with community vote counts."""
+    incidents = list(
+        (await db.execute(select(Incident).order_by(Incident.created_at.desc()).limit(limit)))
+        .scalars()
+        .all()
+    )
+    if not incidents:
+        return []
+
+    inc_ids = [inc.id for inc in incidents]
+    votes = list(
+        (await db.execute(select(IncidentVote).where(IncidentVote.incident_id.in_(inc_ids))))
+        .scalars()
+        .all()
+    )
+
+    counts: dict[str, dict[str, int]] = {i: {"REAL": 0, "FAKE": 0} for i in inc_ids}
+    for v in votes:
+        if v.vote in ("REAL", "FAKE"):
+            counts[v.incident_id][v.vote] += 1
+
+    return [
+        PublicFeedIncident(
+            reference=inc.reference,
+            incident_type=inc.incident_type,
+            description=inc.description,
+            location_text=inc.location_text,
+            priority=inc.priority,
+            status=inc.status,
+            is_demo=inc.is_demo,
+            created_at=inc.created_at,
+            real_votes=counts[inc.id]["REAL"],
+            fake_votes=counts[inc.id]["FAKE"],
+        )
+        for inc in incidents
+    ]
+
+
+async def cast_incident_vote(
+    db: AsyncSession,
+    *,
+    reference: str,
+    vote: str,
+    voter_key: str,
+) -> VoteResponse:
+    """Upsert a community REAL/FAKE vote for an incident and return updated counts."""
+    incident = await get_incident_by_reference(db, reference)
+    clean_key = voter_key.strip()[:128]
+    if not clean_key:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Voter identifier is required.",
+        )
+
+    existing = (
+        await db.execute(
+            select(IncidentVote).where(
+                IncidentVote.incident_id == incident.id,
+                IncidentVote.voter_key == clean_key,
+            )
+        )
+    ).scalar_one_or_none()
+
+    if existing is None:
+        db.add(
+            IncidentVote(
+                incident_id=incident.id,
+                voter_key=clean_key,
+                vote=vote,
+            )
+        )
+    else:
+        existing.vote = vote
+
+    await db.commit()
+
+    all_votes = list(
+        (await db.execute(select(IncidentVote).where(IncidentVote.incident_id == incident.id)))
+        .scalars()
+        .all()
+    )
+    real_count = sum(1 for v in all_votes if v.vote == "REAL")
+    fake_count = sum(1 for v in all_votes if v.vote == "FAKE")
+
+    return VoteResponse(
+        reference=incident.reference,
+        real_votes=real_count,
+        fake_votes=fake_count,
+        user_vote=vote,
+    )

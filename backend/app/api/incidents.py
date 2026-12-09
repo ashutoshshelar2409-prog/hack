@@ -11,9 +11,14 @@ from app.models.enums import IncidentType, LocationSource
 from app.models.user import User
 from app.services.incidents import (
     IncidentPublicResponse,
+    PublicFeedIncident,
+    VoteRequest,
+    VoteResponse,
+    cast_incident_vote,
     create_incident,
     get_incident_by_reference,
     list_incidents_for_reporter,
+    list_public_incident_feed,
     to_public_projection,
 )
 
@@ -53,6 +58,31 @@ async def submit_incident(
         image=image,
     )
     return to_public_projection(incident)
+
+
+@router.get("/incidents/public-feed", response_model=list[PublicFeedIncident])
+async def public_incident_feed(
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> list[PublicFeedIncident]:
+    """Return recent privacy-safe incidents with community real/fake vote counts."""
+    return await list_public_incident_feed(db)
+
+
+@router.post("/incidents/{reference}/vote", response_model=VoteResponse)
+async def vote_on_incident(
+    reference: str,
+    payload: VoteRequest,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    current_user: Annotated[User | None, Depends(get_current_user_optional)],
+) -> VoteResponse:
+    """Cast or update a REAL/FAKE community verification vote for an incident."""
+    voter_key = current_user.id if current_user else (payload.voter_key or "anon")
+    return await cast_incident_vote(
+        db,
+        reference=reference,
+        vote=payload.vote,
+        voter_key=voter_key,
+    )
 
 
 @router.get("/incidents/{reference}", response_model=IncidentPublicResponse)

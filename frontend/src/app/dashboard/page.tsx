@@ -2,7 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { AnnouncementItem, listPublicAnnouncements } from "@/lib/api";
+import { PriorityBadge, StatusChip } from "@/components/ui/Badges";
+import {
+  AnnouncementItem,
+  listPublicAnnouncements,
+  listPublicIncidentFeed,
+  PublicFeedIncidentItem,
+  voteOnIncident,
+} from "@/lib/api";
 
 const READINESS_CHECKS = [
   { id: "water", label: "72-hour drinking water & dry rations stored" },
@@ -14,12 +21,52 @@ const READINESS_CHECKS = [
 export default function DashboardPage() {
   const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
   const [checked, setChecked] = useState<Record<string, boolean>>({});
+  const [feed, setFeed] = useState<PublicFeedIncidentItem[]>([]);
+  const [userVotes, setUserVotes] = useState<Record<string, "REAL" | "FAKE">>({});
+  const [votingRef, setVotingRef] = useState<string | null>(null);
+  const [voterKey] = useState<string>(() => {
+    if (typeof window === "undefined") return "guest";
+    try {
+      const existing = localStorage.getItem("resqnet_voter_key");
+      if (existing) return existing;
+      const created =
+        typeof crypto !== "undefined" && crypto.randomUUID
+          ? crypto.randomUUID()
+          : `guest-${Date.now()}`;
+      localStorage.setItem("resqnet_voter_key", created);
+      return created;
+    } catch {
+      return "guest";
+    }
+  });
 
   useEffect(() => {
     listPublicAnnouncements()
       .then((items) => setAnnouncements(items.slice(0, 2)))
       .catch(() => setAnnouncements([]));
+    listPublicIncidentFeed()
+      .then(setFeed)
+      .catch(() => setFeed([]));
   }, []);
+
+  async function handleVote(reference: string, vote: "REAL" | "FAKE") {
+    setVotingRef(reference);
+    try {
+      const res = await voteOnIncident(reference, vote, voterKey);
+      setFeed((prev) =>
+        prev.map((item) =>
+          item.reference === reference
+            ? { ...item, real_votes: res.real_votes, fake_votes: res.fake_votes }
+            : item
+        )
+      );
+      setUserVotes((prev) => ({ ...prev, [reference]: res.user_vote }));
+    } catch {
+      // Keep UI state unchanged on error
+    } finally {
+      setVotingRef(null);
+    }
+  }
 
   const completedCount = READINESS_CHECKS.filter((c) => checked[c.id]).length;
   const readinessPct = Math.round((completedCount / READINESS_CHECKS.length) * 100);
@@ -67,6 +114,99 @@ export default function DashboardPage() {
             S.H.I.E.L.D. Command Centre
           </Link>
         </div>
+      </div>
+
+      {/* Live Community Incident Verification (Real vs Fake Voting) */}
+      <div className="card" style={{ marginTop: "1.25rem" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "0.5rem" }}>
+          <div>
+            <h2 style={{ margin: 0 }}>Live Incident Reports — Community Check</h2>
+            <p className="form-hint" style={{ margin: "0.2rem 0 0" }}>
+              Help responders spot false alarms. Vote whether each reported event is really
+              happening.
+            </p>
+          </div>
+          <Link href="/report" className="btn btn-secondary">
+            + Report Incident
+          </Link>
+        </div>
+
+        {feed.length === 0 ? (
+          <p className="form-hint" style={{ marginTop: "0.75rem" }}>
+            No public incidents reported yet.
+          </p>
+        ) : (
+          <div className="card-grid" style={{ marginTop: "1rem" }}>
+            {feed.map((inc) => {
+              const myVote = userVotes[inc.reference];
+              return (
+                <article key={inc.reference} className="telemetry-card">
+                  <div
+                    style={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      gap: "0.4rem",
+                      alignItems: "center",
+                      marginBottom: "0.4rem",
+                    }}
+                  >
+                    <span className="badge">{inc.reference}</span>
+                    <PriorityBadge priority={inc.priority} />
+                    <StatusChip status={inc.status} />
+                    {inc.is_demo && <span className="badge">Sample Data</span>}
+                  </div>
+                  <h3 style={{ margin: "0.25rem 0", fontSize: "1rem" }}>
+                    {inc.incident_type} · {inc.location_text}
+                  </h3>
+                  <p className="form-hint" style={{ margin: "0.25rem 0 0.75rem" }}>
+                    {inc.description}
+                  </p>
+
+                  <div
+                    style={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      alignItems: "center",
+                      gap: "0.5rem",
+                      paddingTop: "0.5rem",
+                      borderTop: "1px solid rgba(51, 65, 85, 0.7)",
+                    }}
+                  >
+                    <span className="form-hint" style={{ marginRight: "0.25rem" }}>
+                      Is this real?
+                    </span>
+                    <button
+                      type="button"
+                      className={`btn ${myVote === "REAL" ? "btn-primary" : "btn-secondary"}`}
+                      style={{ minHeight: "36px", padding: "0.3rem 0.75rem", fontSize: "0.85rem" }}
+                      disabled={votingRef === inc.reference}
+                      onClick={() => handleVote(inc.reference, "REAL")}
+                      aria-pressed={myVote === "REAL"}
+                    >
+                      👍 Yes ({inc.real_votes})
+                    </button>
+                    <button
+                      type="button"
+                      className={`btn ${myVote === "FAKE" ? "btn-danger" : "btn-secondary"}`}
+                      style={{ minHeight: "36px", padding: "0.3rem 0.75rem", fontSize: "0.85rem" }}
+                      disabled={votingRef === inc.reference}
+                      onClick={() => handleVote(inc.reference, "FAKE")}
+                      aria-pressed={myVote === "FAKE"}
+                    >
+                      👎 No ({inc.fake_votes})
+                    </button>
+                    <Link
+                      href={`/track/${inc.reference}`}
+                      style={{ marginLeft: "auto", fontSize: "0.85rem" }}
+                    >
+                      Track →
+                    </Link>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Interactive Household Readiness Tracker */}

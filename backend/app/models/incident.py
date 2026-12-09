@@ -3,7 +3,7 @@
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
@@ -113,3 +113,27 @@ class IncidentEvent(Base):
     )
 
     incident: Mapped[Incident] = relationship(back_populates="events")
+
+
+class IncidentVote(Base):
+    """Community verification vote (REAL vs FAKE) per incident and voter."""
+
+    __tablename__ = "incident_votes"
+    __table_args__ = (
+        UniqueConstraint("incident_id", "voter_key", name="uq_incident_voter"),
+    )
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    incident_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("incidents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    voter_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    vote: Mapped[str] = mapped_column(String(16), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow, onupdate=_utcnow
+    )

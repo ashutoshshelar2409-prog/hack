@@ -568,6 +568,50 @@ export async function getSmartShelterRecommendations(
   });
 }
 
+export interface PublicFeedIncidentItem {
+  reference: string;
+  incident_type: string;
+  description: string;
+  location_text: string;
+  priority: string;
+  status: string;
+  is_demo: boolean;
+  created_at: string;
+  real_votes: number;
+  fake_votes: number;
+}
+
+export interface VoteResponse {
+  reference: string;
+  real_votes: number;
+  fake_votes: number;
+  user_vote: "REAL" | "FAKE";
+}
+
+export async function listPublicIncidentFeed(): Promise<PublicFeedIncidentItem[]> {
+  return fetchApi<PublicFeedIncidentItem[]>("/api/v1/incidents/public-feed", {
+    cache: "no-store",
+  });
+}
+
+export async function voteOnIncident(
+  reference: string,
+  vote: "REAL" | "FAKE",
+  voterKey: string,
+  token?: string | null
+): Promise<VoteResponse> {
+  const headers: HeadersInit = {};
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+  return fetchApi<VoteResponse>(
+    `/api/v1/incidents/${encodeURIComponent(reference)}/vote`,
+    {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ vote, voter_key: voterKey }),
+    }
+  );
+}
+
 export async function submitIncident(
   formData: FormData,
   token?: string | null

@@ -13,6 +13,15 @@
 
 ## Change Log
 
+### [2026-12-09] Community Incident Voting (Real vs. Fake) on Home Screen
+- **Backend (`backend/`):**
+  - Added `IncidentVote` ORM model in `backend/app/models/incident.py` (`uq_incident_voter` unique constraint on `(incident_id, voter_key)`) and Alembic migration `0006_incident_votes` (applied to Neon).
+  - Added `GET /api/v1/incidents/public-feed` (privacy-safe incident feed with `real_votes` and `fake_votes`) and `POST /api/v1/incidents/{reference}/vote` (`REAL` / `FAKE` upsert) in `services/incidents.py` & `api/incidents.py`.
+  - Added `backend/tests/test_phase8_votes.py` verifying feed privacy, vote counting, and vote switching.
+- **Frontend (`frontend/`):**
+  - Added `listPublicIncidentFeed()` and `voteOnIncident()` in `frontend/src/lib/api.ts`.
+  - Added **Live Incident Reports — Community Check** (`Is this real? 👍 Yes (N) / 👎 No (N)`) to `frontend/src/app/dashboard/page.tsx`.
+
 ### [2026-12-09] Accessibility Toolbar, Voice Assist & Live Visual Captions
 - **Accessibility Utility Bar (`frontend/src/components/AccessibilityBar.tsx`, `globals.css`):**
   - Added `Skip to Main Content`, `A+ / A / A-` text resizing, 4 high-contrast color swatches (Amber, Blue, Default Green, High-Contrast Black/Yellow), Language switcher (`English`, `हिन्दी`, `मराठी`), and `♿ Accessibility` info panel.
