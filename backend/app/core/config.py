@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     """Runtime settings for the CrisisSafe FastAPI backend."""
 
     app_env: str = "development"
-    app_name: str = "CrisisSafe API"
+    app_name: str = "RESQNET API"
     cors_origins: str = "http://localhost:3000"
     database_url: str = ""
     database_url_unpooled: str = ""

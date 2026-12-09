@@ -1,6 +1,6 @@
-# CrisisSafe — Project Progress & Change Report
+# RESQNET — Project Progress & Change Report
 
-> **Purpose:** Living report of everything added or modified in the CrisisSafe repository, updated whenever changes are implemented.
+> **Purpose:** Living report of everything added or modified in the RESQNET repository, updated whenever changes are implemented.
 
 ---
 
@@ -12,6 +12,42 @@
 ---
 
 ## Change Log
+
+### [2026-12-09] Accessibility Toolbar, Voice Assist & Live Visual Captions
+- **Accessibility Utility Bar (`frontend/src/components/AccessibilityBar.tsx`, `globals.css`):**
+  - Added `Skip to Main Content`, `A+ / A / A-` text resizing, 4 high-contrast color swatches (Amber, Blue, Default Green, High-Contrast Black/Yellow), Language switcher (`English`, `हिन्दी`, `मराठी`), and `♿ Accessibility` info panel.
+  - Added **Voice Assist** (Web Speech API `speechSynthesis` read-aloud in English/Hindi/Marathi) paired with **Live Visual Captions** (`aria-live="polite"`) so both visually impaired and deaf/hard-of-hearing users can understand system guidance.
+  - Integrated `<AccessibilityBar />` into both the public landing page (`LandingPage.tsx`) and authenticated application shell (`AppShell.tsx`).
+
+### [2026-12-09] Rebrand to RESQNET, Green Theme, Simple Copy & Logo Integration
+- **Branding & Logo:**
+  - Copied the uploaded shield logo to `frontend/public/images/resqnet-logo.jpg` and integrated it into `LandingPage.tsx` and `AppShell.tsx`.
+  - Renamed `CrisisSafe` → `RESQNET` across frontend (`layout.tsx`, `LandingPage.tsx`, `AppShell.tsx`, `dashboard/page.tsx`) and backend (`config.py`, `main.py`).
+- **Theme, Typography & Copy:**
+  - Replaced all blue/cyan accents on the public landing page (`globals.css` `.cin-*` and `LandingPage.tsx` icons) with **green/emerald** accents (`#16a34a`, `#22c55e`, `#4ade80`).
+  - Switched typography to clean, easy-to-read `Arial, Helvetica, "Segoe UI", sans-serif` and rewrote landing/dashboard copy in plain, everyday language.
+- **Documentation:**
+  - Created root `README.md` explaining the full RESQNET project and updated `SETUP_CHECKLIST.md`.
+
+### [2026-12-09] Cinematic Public Landing Page + Clerk Authentication Gateway
+- **Media Assets (`frontend/public/`):**
+  - Added `frontend/public/videos/hero-background.mp4` and `frontend/public/images/hero-poster.jpg` for the full-width hero video and reduced-motion poster fallback.
+- **Routing & Clerk Server-Side Protection (`frontend/src/middleware.ts`, `dashboard/`, `AppShell.tsx`, `ClerkShell.tsx`):**
+  - Relocated the authenticated application home from `/` to `/dashboard` (`frontend/src/app/dashboard/page.tsx`) without altering existing application features or workflows.
+  - Updated `frontend/src/middleware.ts` (`clerkMiddleware` + `createRouteMatcher`) to redirect authenticated users from `/` → `/dashboard` and protect all application routes (`/dashboard`, `/report`, `/track(.*)`, `/responder(.*)`, `/safety(.*)`, `/notifications(.*)`, `/admin(.*)`) on the server with `auth.protect()`.
+  - Updated `ClerkShell.tsx` (`forceRedirectUrl="/dashboard"`) and `AppShell.tsx` (renders standalone `/` landing page without app sidebars; links Home to `/dashboard`).
+- **Cinematic Public Landing Page (`frontend/src/components/LandingPage.tsx`, `page.tsx`, `globals.css`):**
+  - Built dark cinematic public introduction page at `/` with transparent-to-solid sticky navbar, autoplay/muted/loop/playsInline hero video with gradient overlay & `prefers-reduced-motion` fallback, About section, 6 glassmorphic Feature cards matching implemented capabilities, 4-step How It Works flow, and Final CTA + Footer.
+
+### [2026-12-09] Avengers: Doomsday Tactical Side-Window Theme & Scrollbar
+- **Visual Background & Theme (`frontend/public/images/doomsday-bg.svg`, `globals.css`):**
+  - Added `doomsday-bg.svg` (emerald & obsidian citadel arches, volumetric light beams, and stained-glass lattice inspired by the *Avengers: Doomsday* palette) as a fixed full-viewport backdrop with translucent glassmorphic panels.
+  - Added custom Doom-emerald & obsidian scrollbars across the app (`scrollbar-color` + `::-webkit-scrollbar`).
+- **Side-Window Navigation & Mobile Three-Dots Drawer (`frontend/src/components/AppShell.tsx`, `layout.tsx`):**
+  - Replaced the single top navbar with a left **Navigation Side Window** (scrollable, grouped by Citizen & Public, Responder Ops, Administration, and Clerk Auth) and a right **Sector Telemetry Side Window** (Pune sector coordinates, Visual Protocol switcher, Quick Dispatch links).
+  - Added a mobile top bar with a **three-dots (`⋮`)** button that slides open the side window drawer on mobile viewports, with `Esc` and backdrop close support.
+- **Interactive Readiness Checklist (`frontend/src/app/page.tsx`):**
+  - Added an interactive Doomsday Readiness Checklist with live readiness percentage bar alongside the 3 core module cards.
 
 ### [2026-12-09] Pune Demo Dataset & Map Centering
 - **Backend (`backend/app/seed.py`):**

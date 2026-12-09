@@ -21,7 +21,7 @@ settings = get_settings()
 app = FastAPI(
     title=settings.app_name,
     version="0.2.0",
-    description="CrisisSafe — Track 01 Crisis Management & Public Safety API",
+    description="RESQNET — Crisis Management & Public Safety API",
 )
 
 app.add_middleware(

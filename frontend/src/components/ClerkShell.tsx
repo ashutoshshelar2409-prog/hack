@@ -18,12 +18,12 @@ export function AuthNavControls() {
   return (
     <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
       <Show when="signed-out">
-        <SignInButton mode="modal">
+        <SignInButton mode="modal" forceRedirectUrl="/dashboard">
           <button type="button" className="btn btn-secondary">
             Sign In
           </button>
         </SignInButton>
-        <SignUpButton mode="modal">
+        <SignUpButton mode="modal" forceRedirectUrl="/dashboard">
           <button type="button" className="btn btn-secondary">
             Sign Up
           </button>
