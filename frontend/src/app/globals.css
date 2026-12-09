@@ -184,6 +184,12 @@ textarea:focus-visible {
   border: 1px solid #bbf7d0;
 }
 
+.badge-danger {
+  background-color: var(--danger-bg);
+  color: var(--danger);
+  border: 1px solid #fecaca;
+}
+
 .form-stack {
   display: flex;
   flex-direction: column;

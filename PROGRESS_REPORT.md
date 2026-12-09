@@ -5,13 +5,27 @@
 ---
 
 ## Summary of Current State
-- **Current Phase:** Phase 1 & 2 Complete (Auth/RBAC + Incident Reporting & Tracking)
+- **Current Phase:** Phase 3 Complete (Incident Operations — Responder Queue, Priority & Status Updates)
 - **Confirmed Stack:** Next.js (TypeScript) · FastAPI (Python) · Neon PostgreSQL · Clerk · Supabase Storage · Leaflet + OpenStreetMap + Nominatim + `Leaflet.heat`
 - **Documentation:** Complete blueprint and consolidated implementation guide in `crisissafe-feature-specs/crisis-public-safety-project/docs/IMPLEMENTATION.md` and `TECH_STACK.md`.
 
 ---
 
 ## Change Log
+
+### [2026-12-09] Phase 3 — Incident Operations (Responder Queue, Priority & Status Updates)
+- **Backend (`backend/`):**
+  - Added `backend/app/services/responder_incidents.py` — paginated & filterable operational queue (`status`, `priority`, `incident_type`, `q`), independent priority/status updates, `ALLOWED_STATUS_TRANSITIONS` state machine, optimistic concurrency (`version` check → `409 Conflict`), `IncidentEvent`, and `AuditEvent` logging.
+  - Added `backend/app/api/responder.py` — `GET /api/v1/responder/incidents`, `GET /api/v1/responder/incidents/{incident_id}`, and `PATCH /api/v1/responder/incidents/{incident_id}` protected server-side by `require_roles(UserRole.RESPONDER, UserRole.ADMIN)`.
+  - Added `backend/tests/test_phase3.py` — tests for RBAC (`401`/`403`), queue filtering, independent priority/status updates, optimistic lock conflicts (`409`), invalid transitions (`422`), and citizen tracking sync.
+- **Frontend (`frontend/`):**
+  - Extended `frontend/src/lib/api.ts` with responder queue/detail/update clients, `PRIORITY_DISPLAY` (text + icon + color), and `ALLOWED_NEXT_STATUSES`.
+  - Added `frontend/src/components/ResponderAuthGate.tsx` — Clerk session bridge for responder routes.
+  - Added `frontend/src/app/responder/page.tsx` (filterable operational queue) and `frontend/src/app/responder/incidents/[id]/page.tsx` (detail review, priority/status update form, operational timeline).
+  - Updated `layout.tsx` and `page.tsx` with navigation to `/responder`.
+- **Verification (Phase 3):**
+  - Backend: `ruff check .` passed (`0` errors); `pytest -v` passed (`9/9` tests).
+  - Frontend: `npm run typecheck`, `npm run lint`, and `npm run build` verified.
 
 ### [2026-12-09] Phase 1 & 2 — Auth/RBAC, Database Migrations & Incident Reporting
 - **Backend (`backend/`):**
@@ -29,7 +43,7 @@
   - Added `frontend/src/app/track/page.tsx` & `frontend/src/app/track/[reference]/page.tsx` — reference lookup and privacy-safe status/timeline view with text+icon+color badges.
 - **Verification (Phase 1 & 2):**
   - Backend: `ruff check .` passed (`0` errors); `pytest -v` passed (`7/7` tests).
-  - Frontend: `npm run typecheck`, `npm run lint`, and `npm run build` in progress / verified.
+  - Frontend: `npm run typecheck`, `npm run lint` (`eslint.config.mjs` updated to ignore `.next/**`), and `npm run build` all **Passed** (Next.js 15.5.29; routes `/`, `/report`, `/track`, `/track/[reference]`).
 
 ### [2026-12-09] Phase 0 — Foundation Scaffolding
 - **Repository Hygiene:**

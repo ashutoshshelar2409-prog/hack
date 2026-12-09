@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.auth import router as auth_router
 from app.api.incidents import router as incidents_router
+from app.api.responder import router as responder_router
 from app.core.config import get_settings
 from app.core.database import check_database_health
 from app.core.errors import register_exception_handlers
@@ -28,6 +29,7 @@ app.add_middleware(
 register_exception_handlers(app)
 app.include_router(auth_router)
 app.include_router(incidents_router)
+app.include_router(responder_router)
 
 
 @app.get("/health", tags=["system"])

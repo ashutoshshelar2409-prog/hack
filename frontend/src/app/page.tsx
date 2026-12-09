@@ -33,11 +33,14 @@ export default function HomePage() {
         </article>
 
         <article id="resources" className="card">
-          <span className="badge">Module 2 · Planned (Phase 3–4)</span>
-          <h2>Resource &amp; Team Allocation</h2>
+          <span className="badge badge-info">Module 2 · Responder Ops Live</span>
+          <h2>Incident Operations &amp; Allocation</h2>
           <p>
-            Authorized responders review incidents, set priority, and atomically assign available
-            ambulances, fire trucks, and rescue teams.
+            Authorized responders review incidents, set priority and status, and coordinate
+            emergency resources.
+          </p>
+          <p style={{ marginTop: "0.75rem" }}>
+            <Link href="/responder">Open Responder Queue →</Link>
           </p>
         </article>
 
